@@ -1,0 +1,54 @@
+@font-face { font-family: "Archivo"; font-weight: 100 900; src: url("archivo.woff2") format("woff2"); }
+:root {
+  --paper: #fff; --panel: #f1f1ef; --ink: #111; --ink-2: #4a4a4a; --hair: #c9c9c6; --red: #c8102e; --red-ink: #a50d25;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; width: 440px; min-height: 200px; font: 400 14px/1.5 "Archivo", "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: var(--paper); font-variant-numeric: tabular-nums; }
+::selection { background: var(--red); color: #fff; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+h2 { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 8px; }
+h4 { font-size: 12px; margin: 12px 0 4px; }
+p { margin: 0; }
+a { color: inherit; text-underline-offset: 0.2em; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 4px solid var(--ink); }
+.wordmark { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 18px; letter-spacing: -0.03em; }
+.wordmark::before { content: ""; width: 12px; height: 12px; background: var(--red); }
+button { font: inherit; cursor: pointer; border-radius: 0; }
+.primary { font-weight: 700; padding: 8px 14px; min-height: 36px; background: var(--ink); color: #fff; border: 2px solid var(--ink); }
+.primary:hover { background: var(--red); border-color: var(--red); }
+.primary:disabled { background: var(--ink-2); border-color: var(--ink-2); cursor: progress; }
+.secondary { font-weight: 600; padding: 7px 12px; min-height: 36px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); }
+.link { background: none; border: 0; padding: 2px 0; text-decoration: underline; text-underline-offset: 0.2em; font-size: 12px; min-height: 24px; }
+main { padding: 12px 14px 16px; }
+section { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--ink); }
+.status { color: var(--ink-2); }
+.muted { color: var(--ink-2); }
+.small { font-size: 12px; margin-top: 8px; }
+.verdicts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 3px solid var(--ink); }
+.verdict { display: flex; flex-direction: column; min-height: 78px; padding: 6px; border-bottom: 1px solid var(--hair); }
+.verdict:not(:nth-child(4n + 1)) { border-left: 1px solid var(--hair); }
+.verdict-law { font-weight: 800; font-size: 13px; line-height: 1.15; }
+.verdict-region { font-size: 11px; color: var(--ink-2); }
+.verdict-state { margin-top: auto; font-size: 11px; color: var(--ink-2); }
+.verdict.is-fail { background: var(--red); border-color: var(--paper); }
+.verdict.is-fail * { color: #fff; }
+.verdict.is-fail .verdict-state { font-weight: 700; }
+.issues { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+.issue { border-bottom: 1px solid var(--ink); }
+.issue summary { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 10px 0; cursor: pointer; list-style: none; }
+.issue summary::-webkit-details-marker { display: none; }
+.issue-title { font-weight: 700; }
+.issue .count { grid-column: 2; font-size: 12px; color: var(--ink-2); }
+.impact { align-self: start; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 1px 5px; border: 2px solid currentColor; }
+.impact-critical { background: var(--red); border-color: var(--red); color: #fff; }
+.impact-serious { color: var(--red-ink); }
+.impact-minor, .impact-none { color: var(--ink-2); border-width: 1px; }
+.facts { display: grid; grid-template-columns: 78px 1fr; gap: 4px 10px; margin: 0 0 4px; font-size: 13px; }
+.facts dt { font-weight: 600; font-size: 12px; }
+.facts dd { margin: 0; }
+.fix { font-weight: 500; }
+.nodes { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 8px; }
+.selector { display: block; font: 600 12px ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+.snippet { margin: 2px 0 0; padding: 6px; background: var(--panel); font: 11px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+.actions { margin-top: 16px; }

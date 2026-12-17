@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "legalized: accessibility law checker",
+  "short_name": "legalized",
+  "version": "0.1.0",
+  "description": "Check the page you are on against EU, US and Canadian accessibility law. See what fails, where, and how to fix it.",
+  "action": { "default_popup": "popup.html", "default_title": "Check this page against accessibility law", "default_icon": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" } },
+  "icons": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" },
+  "permissions": ["activeTab", "scripting"],
+  "browser_specific_settings": { "gecko": { "id": "legalized@mohofo7.github.io", "strict_min_version": "128.0" } }
+}
