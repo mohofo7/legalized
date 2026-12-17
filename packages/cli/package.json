@@ -4,8 +4,12 @@
   "description": "Command-line accessibility legal-compliance scanner.",
   "license": "MIT",
   "type": "module",
-  "bin": { "legalized": "dist/index.js" },
-  "files": ["dist"],
+  "bin": {
+    "legalized": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -13,5 +17,13 @@
   },
   "dependencies": {
     "@legalized/core": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mohofo7/legalized.git",
+    "directory": "packages/cli"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

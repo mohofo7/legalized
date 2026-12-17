@@ -1,0 +1,9 @@
+{
+  "name": "legalized",
+  "version": "0.1.0",
+  "description": "Check web pages against EU, US and Canadian accessibility law and fix what fails.",
+  "author": { "name": "mohofo7" },
+  "homepage": "https://github.com/mohofo7/legalized",
+  "license": "MIT",
+  "keywords": ["accessibility", "a11y", "wcag", "ada", "eaa", "compliance"]
+}

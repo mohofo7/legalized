@@ -1,0 +1,55 @@
+import type { Issue, Report } from './report.js';
+
+export interface MarkdownOptions {
+  /** Max elements listed per issue. Default 5. */
+  maxElements?: number;
+  /** Include best-practice and needs-review sections. Default true. */
+  includeAdvisory?: boolean;
+}
+
+function issueMd(v: Issue, n: number, max: number): string {
+  const lines = [`### ${n}. ${v.title} (${v.impact ?? 'unrated'}, ${v.elements.length} element${v.elements.length === 1 ? '' : 's'})`];
+  lines.push(`- **Rule:** \`${v.ruleId}\``);
+  if (v.wcag.length) lines.push(`- **WCAG:** ${v.wcag.map((c) => `${c.id} ${c.title} (Level ${c.level})`).join('; ')}`);
+  if (v.laws.length) lines.push(`- **Laws breached:** ${v.laws.map((l) => l.shortName).join(', ')}`);
+  lines.push(`- **What failed:** ${v.description}`);
+  lines.push(`- **How to fix:** ${v.fix}`);
+  lines.push(`- **Where:**`);
+  for (const e of v.elements.slice(0, max)) {
+    lines.push(`  - \`${e.target.join(' > ')}\` — \`${e.html.replace(/\s+/g, ' ').slice(0, 200)}\``);
+    const why = e.failureSummary.split('\n').slice(1).join(' ').trim();
+    if (why) lines.push(`    - ${why}`);
+  }
+  if (v.elements.length > max) lines.push(`  - …and ${v.elements.length - max} more`);
+  lines.push(`- **Reference:** ${v.helpUrl}`);
+  return lines.join('\n');
+}
+
+/** Compact Markdown rendering of a report, for agents, PR comments and copy/paste. */
+export function toMarkdown(r: Report, opts: MarkdownOptions = {}): string {
+  const max = opts.maxElements ?? 5;
+  const legal = r.violations.filter((v) => !v.bestPractice);
+  const practice = r.violations.filter((v) => v.bestPractice);
+  const out = [
+    `# Accessibility law report: ${r.title || r.url}`,
+    `${r.url} — scanned ${r.scannedAt} with axe-core ${r.engine.version}`,
+    '',
+    '## Law verdicts',
+    '| Law | Jurisdiction | Verdict | Failing WCAG |',
+    '|---|---|---|---|',
+    ...r.laws.map(
+      (l) =>
+        `| ${l.shortName} | ${l.region ? `${l.jurisdiction}/${l.region}` : l.jurisdiction} | ${l.status === 'fail' ? '**Breached**' : 'No automated failures'} | ${l.failingCriteria.join(', ')} |`,
+    ),
+    '',
+    `## Issues that breach a law (${legal.length})`,
+    legal.length ? legal.map((v, i) => issueMd(v, i + 1, max)).join('\n\n') : 'None found by automated checks.',
+  ];
+  if (opts.includeAdvisory !== false) {
+    if (practice.length) out.push('', `## Best practices (${practice.length})`, practice.map((v, i) => issueMd(v, i + 1, max)).join('\n\n'));
+    if (r.needsReview.length)
+      out.push('', `## Needs manual review (${r.needsReview.length})`, r.needsReview.map((v) => `- ${v.title} (\`${v.ruleId}\`, ${v.elements.length} elements)`).join('\n'));
+  }
+  out.push('', `_${r.disclaimer}_`);
+  return out.join('\n');
+}

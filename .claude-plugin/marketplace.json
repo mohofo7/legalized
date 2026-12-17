@@ -1,0 +1,16 @@
+{
+  "name": "legalized",
+  "owner": {
+    "name": "mohofo7"
+  },
+  "metadata": {
+    "description": "Accessibility legal-compliance tools for coding agents."
+  },
+  "plugins": [
+    {
+      "name": "legalized",
+      "source": "./plugins/claude-code",
+      "description": "Check web pages against EU, US and Canadian accessibility law (EAA, ADA, Section 508, ACA, AODA, Québec) and fix what fails."
+    }
+  ]
+}
