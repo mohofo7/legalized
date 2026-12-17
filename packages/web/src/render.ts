@@ -1,9 +1,9 @@
-import { DISCLAIMER, LAWS, type Alert, type Issue, type Jurisdiction, type LawResult, type Report } from '@legalized/core';
+import { DISCLAIMER, JURISDICTIONS, JURISDICTION_CODES, LAWS, type Alert, type Issue, type Jurisdiction, type LawResult, type Report } from '@legalized/core';
 
 const esc = (s: unknown): string =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-const JURISDICTION_NAME: Record<Jurisdiction, string> = { EU: 'European Union', US: 'United States', CA: 'Canada' };
+const JURISDICTION_NAME = JURISDICTIONS;
 const IMPACT_LABEL: Record<string, string> = { critical: 'Critical', serious: 'Serious', moderate: 'Moderate', minor: 'Minor' };
 const nf = new Intl.NumberFormat('en');
 
@@ -14,7 +14,7 @@ function layout(title: string, body: string, opts: { scripts?: boolean } = {}): 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="description" content="Scan a website and see which accessibility laws in the EU, US and Canada it breaches, what failed, and how to fix it.">
+<meta name="description" content="Scan a website and see which accessibility laws in the EU, US, Canada, UK, Australia, Norway, Switzerland and Japan it breaches, what failed, and how to fix it.">
 <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -56,7 +56,7 @@ function scanForm(opts: { url?: string; jurisdictions?: Jurisdiction[]; error?: 
   ${err}
   <fieldset class="jurisdictions">
     <legend>Check against the law of</legend>
-    ${(['EU', 'US', 'CA'] as Jurisdiction[])
+    ${JURISDICTION_CODES
       .map((j) => `<label><input type="checkbox" name="j" value="${j.toLowerCase()}"${checked(j)}> ${JURISDICTION_NAME[j]}</label>`)
       .join('\n    ')}
   </fieldset>
@@ -72,7 +72,7 @@ function homeLayout(title: string, body: string): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="description" content="Scan a website and see which accessibility laws in the EU, US and Canada it breaches, what failed, and how to fix it.">
+<meta name="description" content="Scan a website and see which accessibility laws in the EU, US, Canada, UK, Australia, Norway, Switzerland and Japan it breaches, what failed, and how to fix it.">
 <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/home.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -116,7 +116,7 @@ function homeScanForm(opts: { url?: string; jurisdictions?: Jurisdiction[]; erro
   ${err}
   <fieldset class="m-0 flex flex-wrap gap-x-6 gap-y-2 border-0 p-0">
     <legend class="label mb-2">Check against the law of</legend>
-    ${(['EU', 'US', 'CA'] as Jurisdiction[])
+    ${JURISDICTION_CODES
       .map((j) => `<label class="flex items-center gap-2"><input class="size-5 accent-ink" type="checkbox" name="j" value="${j.toLowerCase()}"${checked(j)}> ${JURISDICTION_NAME[j]}</label>`)
       .join('\n    ')}
   </fieldset>
@@ -156,16 +156,16 @@ export function renderHome(opts: { url?: string; jurisdictions?: Jurisdiction[];
     <div class="flex flex-col gap-6">
       <p class="label m-0">Accessibility law checker</p>
       <h1 id="intro-title" class="m-0 text-display lg:text-[clamp(3.5rem,5.6vw,6rem)]">Which laws does your site break?</h1>
-      <p class="m-0 max-w-[38ch] text-xl leading-snug">Enter an address. legalized loads the page in a real browser, runs automated WCAG 2.2 checks, and tells you which laws in the EU, US and Canada each failure breaches, where it is, and how to fix it.</p>
+      <p class="m-0 max-w-[38ch] text-xl leading-snug">Enter an address. legalized loads the page in a real browser, runs automated WCAG 2.2 checks, and tells you which laws in the EU, US, Canada, UK, Australia, Norway, Switzerland and Japan each failure breaches, where it is, and how to fix it.</p>
     </div>
     ${homeScanForm(opts)}
   </div>
   <figure class="field bg-lattice m-0 flex flex-col justify-center gap-6 px-6 py-10 lg:col-span-7 lg:px-10 lg:py-12" aria-labelledby="sample-title">
-    <p class="label m-0 text-on-accent-dim" id="sample-title">Sample report: one low-contrast footer tagline</p>
+    <p class="label m-0 text-on-accent-dim" id="sample-title">Sample report: one low-contrast footer tagline, one law per jurisdiction shown</p>
     <ul class="m-0 grid list-none grid-cols-2 border-t-2 border-l-2 border-on-accent p-0 sm:grid-cols-4">
-      ${LAWS.map(
+      ${JURISDICTION_CODES.map((j) => LAWS.find((l) => l.jurisdiction === j)!).map(
         (l) => `<li class="flex flex-col gap-1 border-r-2 border-b-2 border-on-accent p-4">
-        <span class="label text-on-accent-dim">${esc(l.region ?? l.jurisdiction)}</span>
+        <span class="label text-on-accent-dim">${esc(l.region ?? JURISDICTION_NAME[l.jurisdiction])}</span>
         <span class="text-title">${esc(l.shortName)}</span>
         <span class="font-mono text-[0.875rem]">FAIL 1.4.3</span>
       </li>`,
@@ -176,7 +176,7 @@ export function renderHome(opts: { url?: string; jurisdictions?: Jurisdiction[];
       <span>WCAG 1.4.3 Contrast (Minimum), AA · where: .footer__tagline</span>
       <span>Fix: raise the contrast between text and its background to at least 4.5:1.</span>
     </div>
-    <figcaption class="text-[0.9375rem] text-on-accent-dim"><b class="text-on-accent">One failure, eight laws.</b> Contrast is in every law's target, so a single grey tagline breaches all of them.</figcaption>
+    <figcaption class="text-[0.9375rem] text-on-accent-dim"><b class="text-on-accent">One failure, ${LAWS.length} laws.</b> Contrast is in every law's target, so a single grey tagline breaches all of them.</figcaption>
   </figure>
 </section>
 
@@ -231,7 +231,7 @@ export function renderHome(opts: { url?: string; jurisdictions?: Jurisdiction[];
   <div class="relative overflow-x-auto">
   <table class="w-full min-w-[720px] border-collapse text-[0.9375rem]">
     <thead><tr class="border-b-2 border-ink"><th scope="col" class="label py-2 pr-4 text-left">Law</th><th scope="col" class="label py-2 pr-4 text-left">Who must comply</th><th scope="col" class="label py-2 pr-4 text-left">Web standard</th><th scope="col" class="label py-2 text-left">Status</th></tr></thead>
-    ${(['EU', 'US', 'CA'] as Jurisdiction[])
+    ${JURISDICTION_CODES
       .map(
         (j) => `<tbody>
       <tr><th scope="rowgroup" colspan="4" class="pt-8 pb-2 text-left text-title">${JURISDICTION_NAME[j]}</th></tr>
@@ -429,7 +429,7 @@ export function renderReport(r: Report, opts: { jurisdictions?: Jurisdiction[] }
   const qs = new URLSearchParams({ url: r.url });
   for (const j of opts.jurisdictions ?? []) qs.append('j', j.toLowerCase());
   const scanned = new Date(r.scannedAt);
-  const groups = (['EU', 'US', 'CA'] as Jurisdiction[]).filter((j) => r.laws.some((l) => l.jurisdiction === j));
+  const groups = JURISDICTION_CODES.filter((j) => r.laws.some((l) => l.jurisdiction === j));
 
   return layout(
     `${s.lawsFailed ? `${s.lawsFailed} laws breached` : 'No automated failures'} · ${host} · legalized`,

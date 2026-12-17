@@ -39,11 +39,11 @@ it('scans the active tab and renders verdicts, issues and fixes', async () => {
   await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<img src="x.png"><button class="icon"></button>'));
   await page.click('#scan');
   await page.waitForSelector('.verdicts');
-  expect(await page.locator('.verdict.is-fail').count()).toBe(8);
+  expect(await page.locator('.verdict.is-fail').count()).toBe(18);
   const titles = await page.locator('.issue-title').allTextContents();
   expect(titles.join('|')).toMatch(/Images must have alternative text/);
   await page.locator('.issue summary').first().click();
   expect(await page.locator('.fix').first().textContent()).toBeTruthy();
-  expect(await page.locator('#status').textContent()).toMatch(/8 of 8 laws breached/);
+  expect(await page.locator('#status').textContent()).toMatch(/18 of 18 laws breached/);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
 });

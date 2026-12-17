@@ -1,12 +1,12 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { LAWS, WCAG, lawsForCriterion, scan, toMarkdown, type Jurisdiction, type Report } from '@legalized/core';
+import { JURISDICTION_CODES, LAWS, WCAG, lawsForCriterion, scan, toMarkdown, type Jurisdiction, type Report } from '@legalized/core';
 import { chromium, type Browser } from 'playwright';
 import { z } from 'zod';
 
 const Jurisdictions = z
-  .array(z.enum(['EU', 'US', 'CA']))
+  .array(z.enum(JURISDICTION_CODES as [Jurisdiction, ...Jurisdiction[]]))
   .optional()
-  .describe('Limit to these jurisdictions. Omit for all (EU, US, CA).');
+  .describe(`Limit to these jurisdictions. Omit for all (${JURISDICTION_CODES.join(', ')}). US includes California and Colorado state laws.`);
 const Format = z
   .enum(['markdown', 'json'])
   .optional()
@@ -58,7 +58,7 @@ export function createServer(): McpServer {
     {
       title: 'Scan a web page for accessibility law breaches',
       description:
-        'Load a URL in headless Chromium, run axe-core WCAG 2.2 checks, and report which EU, US and Canadian accessibility laws each failure breaches (EAA, WAD, ADA Title II/III, Section 508, ACA, AODA, Québec SGQRI 008), with the failing elements and how to fix each, plus alerts: likely barriers a person must check by hand, with how to verify them. Works with localhost dev servers. Automated checks find only part of all barriers.',
+        'Load a URL in headless Chromium, run axe-core WCAG 2.2 checks, and report which accessibility laws each failure breaches in the EU, US (federal, California, Colorado), Canada, UK, Australia, Norway, Switzerland and Japan, with the failing elements and how to fix each, plus alerts: likely barriers a person must check by hand, with how to verify them. Works with localhost dev servers. Automated checks find only part of all barriers.',
       inputSchema: { url: z.string().describe('http(s) URL, e.g. http://localhost:3000/checkout'), jurisdictions: Jurisdictions, format: Format },
       outputSchema: summarySchema,
       annotations: { readOnlyHint: true, openWorldHint: true },
@@ -98,7 +98,7 @@ export function createServer(): McpServer {
     {
       title: 'List the accessibility laws covered',
       description: 'Each law: who must comply, the technical standard, the WCAG version and level it requires, exemptions, key dates and the source.',
-      inputSchema: { jurisdiction: z.enum(['EU', 'US', 'CA']).optional() },
+      inputSchema: { jurisdiction: z.enum(JURISDICTION_CODES as [Jurisdiction, ...Jurisdiction[]]).optional() },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ jurisdiction }) => ({

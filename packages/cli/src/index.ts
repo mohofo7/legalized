@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 import { writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { scan, type Jurisdiction, type Report } from '@legalized/core';
+import { JURISDICTION_CODES, scan, type Jurisdiction, type Report } from '@legalized/core';
 
 const HELP = `Usage: legalized scan <url> [options]
 
-Scan a web page for accessibility failures and the EU, US and Canadian laws they breach.
+Scan a web page for accessibility failures and the laws they breach in the EU, US (incl. California
+and Colorado), Canada, UK, Australia, Norway, Switzerland and Japan.
 
 Options:
-  -j, --jurisdiction <list>  Comma-separated: eu,us,ca (default: all)
+  -j, --jurisdiction <list>  Comma-separated: eu,us,ca,uk,au,no,ch,jp (default: all)
       --json                 Print the full report as JSON
   -o, --out <file>           Also write the JSON report to a file
       --timeout <ms>         Page load timeout (default 30000)
@@ -86,8 +87,8 @@ async function main(): Promise<number> {
   let jurisdictions: Jurisdiction[] | undefined;
   if (values.jurisdiction) {
     jurisdictions = values.jurisdiction.split(',').map((j) => j.trim().toUpperCase()) as Jurisdiction[];
-    const bad = jurisdictions.filter((j) => !['EU', 'US', 'CA'].includes(j));
-    if (bad.length) throw new Error(`Unknown jurisdiction: ${bad.join(', ')} (use eu, us, ca)`);
+    const bad = jurisdictions.filter((j) => !JURISDICTION_CODES.includes(j));
+    if (bad.length) throw new Error(`Unknown jurisdiction: ${bad.join(', ')} (use ${JURISDICTION_CODES.join(', ').toLowerCase()})`);
   }
 
   const report = await scan({
