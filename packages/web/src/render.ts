@@ -180,19 +180,79 @@ export function renderHome(opts: { url?: string; jurisdictions?: Jurisdiction[];
   </figure>
 </section>
 
-<section class="field border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="uses-title">
+<section class="border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="uses-title">
   <div class="mb-12 grid items-end gap-4 lg:grid-cols-12 lg:gap-8">
     <h2 id="uses-title" class="m-0 text-headline lg:col-span-7">What it&rsquo;s for</h2>
-    <p class="m-0 max-w-[46ch] text-on-accent-dim lg:col-span-5">Most scanners stop at WCAG rule names. legalized says which law each failure breaches, so a developer gets the fix and a manager gets the verdict.</p>
+    <p class="m-0 max-w-[46ch] lg:col-span-5">Most scanners stop at WCAG rule names. legalized says which law each failure breaches, so a developer gets the fix and a manager gets the verdict.</p>
   </div>
-  <ul class="m-0 grid list-none border-y-2 border-on-accent p-0 sm:grid-cols-2 lg:grid-cols-4">
+  <ul class="m-0 grid list-none border-y-2 border-ink p-0 sm:grid-cols-2 lg:grid-cols-4">
     ${USES.map(
-      (u) => `<li class="flex flex-col gap-2 border-on-accent px-4 pt-4 pb-6 not-last:border-b-2 sm:border-b-0 sm:not-last:border-r-2">
+      (u) => `<li class="flex flex-col gap-2 border-ink px-4 pt-4 pb-6 not-last:border-b-2 sm:border-b-0 sm:not-last:border-r-2">
       <h3 class="m-0 text-title">${u.title}</h3>
-      <p class="m-0 text-[0.9375rem] text-on-accent-dim">${u.body}</p>
+      <p class="m-0 text-[0.9375rem]">${u.body}</p>
     </li>`,
     ).join('')}
   </ul>
+</section>
+
+<section id="how" class="field bg-lattice border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="how-title">
+  <div class="mb-12 grid items-end gap-4 lg:grid-cols-12 lg:gap-8">
+    <h2 id="how-title" class="m-0 text-headline lg:col-span-7">How a scan works</h2>
+    <p class="m-0 max-w-[46ch] text-on-accent-dim lg:col-span-5">Four stages, about ten seconds. The numbers below come from a real scan of the sample shop page in the next section.</p>
+  </div>
+  <ol class="m-0 grid list-none grid-cols-1 gap-[2px] border-2 border-ink bg-ink p-0 md:grid-cols-2 lg:grid-cols-4">
+    <li class="flex min-w-0 flex-col gap-4 bg-paper p-5 text-ink">
+      <div class="flex items-baseline justify-between gap-3"><h3 class="m-0 text-title">Load</h3><span class="font-mono text-[0.8125rem] text-accent-text">01</span></div>
+      <div class="border-2 border-ink bg-white" aria-hidden="true">
+        <div class="flex items-center gap-2 border-b-2 border-ink px-2 py-1.5"><span class="size-2.5 bg-accent"></span><span class="size-2.5 bg-ink"></span><span class="ml-1 flex-1 truncate border-2 border-ink px-2 font-mono text-[0.75rem]">fernway.example/boots</span></div>
+        <div class="flex flex-col gap-2 p-3"><span class="h-3 w-2/3 bg-ink"></span><span class="h-14 bg-on-accent-dim"></span><span class="grid grid-cols-2 gap-2"><span class="h-8 border-2 border-accent"></span><span class="h-8 border-2 border-accent"></span></span></div>
+      </div>
+      <p class="m-0 mt-auto text-[0.9375rem]">A real Chromium opens the page, waits for it to settle and takes a screenshot. <span class="font-mono text-[0.8125rem] text-accent-text">page view</span></p>
+    </li>
+    <li class="flex min-w-0 flex-col gap-4 bg-paper p-5 text-ink">
+      <div class="flex items-baseline justify-between gap-3"><h3 class="m-0 text-title">Test</h3><span class="font-mono text-[0.8125rem] text-accent-text">02</span></div>
+      <ul class="m-0 flex list-none flex-col gap-[2px] border-2 border-ink bg-ink p-0 font-mono text-[0.8125rem]" aria-hidden="true">
+        <li class="flex justify-between bg-white px-3 py-1.5">color-contrast<span class="bg-accent px-1.5 text-on-accent">5</span></li>
+        <li class="flex justify-between bg-white px-3 py-1.5">image-alt<span class="bg-accent px-1.5 text-on-accent">2</span></li>
+        <li class="flex justify-between bg-white px-3 py-1.5">link-purpose<span class="border-2 border-ink px-1">check</span></li>
+        <li class="flex justify-between bg-white px-3 py-1.5">31 more rules<span class="px-1.5">pass</span></li>
+      </ul>
+      <p class="m-0 mt-auto text-[0.9375rem]">axe-core runs the WCAG 2.2 rules. Heuristics flag what a person must check. <span class="font-mono text-[0.8125rem] text-accent-text">issues · alerts</span></p>
+    </li>
+    <li class="flex min-w-0 flex-col gap-4 bg-paper p-5 text-ink">
+      <div class="flex items-baseline justify-between gap-3"><h3 class="m-0 text-title">Map to law</h3><span class="font-mono text-[0.8125rem] text-accent-text">03</span></div>
+      <div class="flex flex-col gap-3" aria-hidden="true">
+        <span class="self-start bg-ink px-2 py-1 font-mono text-[0.8125rem] text-paper">WCAG 1.4.3 · AA</span>
+        <span class="ml-3 h-4 w-0.5 bg-ink"></span>
+        <span class="flex flex-wrap gap-1">${LAWS.map((l) => `<span class="border-2 border-accent px-1.5 font-mono text-[0.75rem] text-accent-text">${esc(l.shortName)}</span>`).join('')}</span>
+      </div>
+      <p class="m-0 mt-auto text-[0.9375rem]">Each failed criterion counts against every law whose WCAG version and level include it. <span class="font-mono text-[0.8125rem] text-accent-text">law table</span></p>
+    </li>
+    <li class="flex min-w-0 flex-col gap-4 bg-paper p-5 text-ink">
+      <div class="flex items-baseline justify-between gap-3"><h3 class="m-0 text-title">Verdict</h3><span class="font-mono text-[0.8125rem] text-accent-text">04</span></div>
+      <ul class="m-0 grid list-none grid-cols-2 gap-[2px] border-2 border-ink bg-ink p-0" aria-hidden="true">
+        ${LAWS.map((l) => `<li class="flex flex-col gap-1 bg-accent p-1.5 text-on-accent"><span class="truncate text-[0.6875rem] font-bold">${esc(l.shortName)}</span><span class="font-mono text-[0.625rem]">FAIL</span></li>`).join('')}
+      </ul>
+      <p class="m-0 mt-auto text-[0.9375rem]">A breached or not-breached call per law, with where each failure is and how to fix it. <span class="font-mono text-[0.8125rem] text-accent-text">report · JSON</span></p>
+    </li>
+  </ol>
+</section>
+
+<section id="sample" class="border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="sample-report-title">
+  <div class="mb-12 grid items-end gap-4 lg:grid-cols-12 lg:gap-8">
+    <h2 id="sample-report-title" class="m-0 text-headline lg:col-span-7">A real report</h2>
+    <p class="m-0 max-w-[46ch] lg:col-span-5">From a scan of a made-up outdoor shop page with grey prices, pale buttons and images without alt text. Two failures were enough to breach all eight laws.</p>
+  </div>
+  <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+    <figure class="m-0 flex min-w-0 flex-col gap-3 lg:col-span-12">
+      <img class="block h-auto w-full border-2 border-ink" src="/report-verdicts.webp" width="1280" height="525" alt="Law verdicts: all eight laws, EAA, WAD, ADA Title II, ADA Title III, Section 508, ACA, AODA and SGQRI 008, are marked breached for WCAG 1.1.1 and 1.4.3. Below, 2 legal issues, 7 failing elements, 2 alerts to check and 31 checks passed." loading="lazy">
+      <figcaption class="text-[0.9375rem]"><b>Verdicts first.</b> One cell per law, then the counts.</figcaption>
+    </figure>
+    <figure class="m-0 flex min-w-0 flex-col gap-3 lg:col-span-8 lg:col-start-3">
+      <img class="block h-auto w-full border-2 border-ink" src="/report-pageview.webp" width="1236" height="768" alt="Page view: a screenshot of the shop page with numbered red boxes on the two product images, the grey prices and the pale Add to cart and Sign up buttons." loading="lazy">
+      <figcaption class="text-[0.9375rem]"><b>Then the page view.</b> Each numbered box links to its issue and the fix.</figcaption>
+    </figure>
+  </div>
 </section>
 
 <section id="finds" class="border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="finds-title">
