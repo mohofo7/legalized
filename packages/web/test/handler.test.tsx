@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { parseQuery } from '../src/handler.js';
-import { renderHome } from '../src/render.js';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { parseQuery } from '../src/lib/scan';
+import { Home } from '../src/components/Home';
 
 const q = (s: string) => parseQuery(new URLSearchParams(s));
 
@@ -16,9 +17,9 @@ describe('parseQuery', () => {
   });
 });
 
-describe('renderHome', () => {
+describe('Home', () => {
   it('escapes user input in the error state', () => {
-    const html = renderHome({ url: '"><script>alert(1)</script>', error: '<b>x</b>' });
+    const html = renderToStaticMarkup(<Home url={'"><script>alert(1)</script>'} error="<b>x</b>" />);
     expect(html).not.toContain('<script>alert');
     expect(html).toContain('&lt;b&gt;x&lt;/b&gt;');
     expect(html).toContain('aria-invalid="true"');

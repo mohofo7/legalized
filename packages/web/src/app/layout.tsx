@@ -1,0 +1,42 @@
+import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { DISCLAIMER } from '@legalized/core';
+import './globals.css';
+
+export const metadata: Metadata = {
+  title: 'legalized · Accessibility law checker',
+  description:
+    'Scan a website and see which accessibility laws in the EU, US, Canada, UK, Australia, Norway, Switzerland and Japan it breaches, what failed, and how to fix it.',
+  icons: { icon: { url: '/favicon.svg', type: 'image/svg+xml' } },
+};
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Reading headers makes every page dynamic, so Next can stamp its scripts with the per-request CSP nonce.
+  await headers();
+  return (
+    <html lang="en" data-accent="forest">
+      <body>
+        <a className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-20 focus:bg-paper focus:p-2" href="#main">
+          Skip to main content
+        </a>
+        <header className="sticky top-0 z-10 flex items-center justify-between border-b-2 border-ink bg-paper px-6 py-4 lg:px-8">
+          <a className="text-xl font-black tracking-tight no-underline" href="/" aria-label="legalized, home">
+            legalized
+          </a>
+          <nav aria-label="Site" className="flex gap-6 text-[0.9375rem] font-semibold">
+            <a className="hidden no-underline hover:underline sm:inline" href="/#finds">What it finds</a>
+            <a className="no-underline hover:underline" href="/#laws">Laws covered</a>
+            <a className="no-underline hover:underline" href="https://github.com/mohofo7/legalized">Source code</a>
+          </nav>
+        </header>
+        <main id="main" tabIndex={-1}>
+          {children}
+        </main>
+        <footer className="field flex flex-col gap-2 px-6 py-6 text-[0.9375rem] lg:flex-row lg:justify-between lg:gap-8 lg:px-8">
+          <p className="m-0 max-w-[80ch]">{DISCLAIMER}</p>
+          <p className="m-0 font-bold">legalized is open source under the MIT license.</p>
+        </footer>
+      </body>
+    </html>
+  );
+}
