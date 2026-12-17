@@ -51,3 +51,10 @@ describe('scan', () => {
     await expect(scan({ url: 'file:///etc/passwd', browser })).rejects.toThrow(/http/);
   });
 });
+
+describe('blockPrivateNetwork', () => {
+  it('refuses private hosts', async () => {
+    await expect(scan({ url: 'http://127.0.0.1:9/', browser, blockPrivateNetwork: true })).rejects.toThrow(/private network/);
+    await expect(scan({ url: 'http://169.254.169.254/', browser, blockPrivateNetwork: true })).rejects.toThrow(/private network/);
+  });
+});

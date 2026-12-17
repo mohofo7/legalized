@@ -1,0 +1,34 @@
+# Design: legalized report site
+
+World: International Typographic Style on a working screen. White ground, true black type and rules, one signal red reserved for breaches. No cards, shadows or rounded corners.
+
+## Tokens (public/styles.css `:root`)
+
+| Token | Value | Use |
+|---|---|---|
+| `--paper` | #ffffff | Ground |
+| `--panel` | #f1f1ef | Code snippets, targeted law |
+| `--ink` | #111111 | Text, rules, primary button |
+| `--ink-2` | #4a4a4a | Secondary text (8.9:1 on white) |
+| `--hair` | #c9c9c6 | Decorative dividers only |
+| `--red` | #c8102e | Breach fields, critical badge (white text 5.9:1) |
+| `--red-ink` | #a50d25 | Red text on white |
+
+Type: Archivo (variable, self-hosted in `public/fonts`), weights 400/500/600/700/800, tabular figures everywhere. Fixed rem scale, ratio 1.2: 0.875 / 1 / 1.2 / 1.44 / 1.728 / 2.25 / 3.25rem. Code: system monospace.
+
+Rules: 4px black for the masthead, footer and verdict grid top; 2px black above lists; 1px black between items.
+
+## Signature: the verdict grid
+
+One row of laws grouped by jurisdiction. A breached law is a solid red field with white text and its failing WCAG numbers; a law with no automated failures stays white and says so in words, never "pass". Red fields wipe in left to right once (skipped under reduced motion).
+
+## Components
+
+- Scan form: label above, 2px black input joined to a black Scan button; red on hover; `aria-disabled` + live status while scanning.
+- Impact badge: uppercase label in a 2px box. Critical = red fill; serious = red text; moderate = black; minor = grey 1px.
+- Issue row: 12-column grid, meta in columns 1–2, body in 3–12; facts as a two-column `dl`; element list in `<details>`.
+- Focus: 3px black outline, white inside red fields.
+
+## Constraints
+
+WCAG 2.2 AA, works without JS, strict CSP (no inline scripts or styles). Self-scanned with `@legalized/core`: no violations.
