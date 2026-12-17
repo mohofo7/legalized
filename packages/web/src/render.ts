@@ -67,7 +67,7 @@ function scanForm(opts: { url?: string; jurisdictions?: Jurisdiction[]; error?: 
 // The home page uses the shared poster theme (public/home.css, built from src/home.css with Tailwind).
 function homeLayout(title: string, body: string): string {
   return `<!doctype html>
-<html lang="en" data-accent="ember">
+<html lang="en" data-accent="forest">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
