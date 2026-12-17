@@ -1,4 +1,4 @@
-import { scan, type Jurisdiction, type Report } from '@legalized/core';
+import { scan, ScanBlockedError, type Jurisdiction, type Report } from '@legalized/core';
 import { getBrowser } from './browser.js';
 import { renderHome, renderReport } from './render.js';
 
@@ -32,6 +32,7 @@ async function runScan(q: Parsed, pageView = false): Promise<Report> {
   try {
     return await scan({ url: q.url, jurisdictions: q.jurisdictions, browser: await getBrowser(), blockPrivateNetwork: true, timeout: 25_000, pageView });
   } catch (e) {
+    if (e instanceof ScanBlockedError) throw e;
     const m = (e as Error).message;
     if (/private network/.test(m)) throw new Error(m + '.');
     if (/ERR_NAME_NOT_RESOLVED/.test(m)) throw new Error(`No website was found at ${new URL(q.url).host}. Check the spelling.`);
@@ -81,6 +82,6 @@ export async function api(request: Request): Promise<Response> {
   try {
     return json(await runScan(q));
   } catch (e) {
-    return json({ error: (e as Error).message }, 502);
+    return json({ error: (e as Error).message, ...(e instanceof ScanBlockedError && { blockedBy: e.by }) }, 502);
   }
 }

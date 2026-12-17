@@ -22,6 +22,10 @@
     "./page": {
       "types": "./dist/page.d.ts",
       "default": "./dist/page.js"
+    },
+    "./blocked": {
+      "types": "./dist/blocked.d.ts",
+      "default": "./dist/blocked.js"
     }
   },
   "files": [
