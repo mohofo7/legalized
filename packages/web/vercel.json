@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
+  "buildCommand": "cd ../.. && pnpm --filter @legalized/core build && pnpm --filter @legalized/web build",
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/", "destination": "/api" },
+    { "source": "/report", "destination": "/api" }
+  ],
+  "functions": {
+    "api/*.js": { "maxDuration": 60, "memory": 2048, "includeFiles": "dist/**" }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'" }
+      ]
+    }
+  ]
+}

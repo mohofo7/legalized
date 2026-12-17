@@ -2,3 +2,6 @@ node_modules/
 dist/
 *.tsbuildinfo
 report*.json
+.impeccable/review/
+.impeccable/questions/
+.vercel

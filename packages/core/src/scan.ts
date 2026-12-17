@@ -1,6 +1,7 @@
 import axe from 'axe-core';
 import type { AxeResults } from 'axe-core';
 import { chromium, type Browser } from 'playwright';
+import { hostIsPrivate } from './network.js';
 import { buildReport, type Report, type ReportOptions } from './report.js';
 
 export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
@@ -17,6 +18,11 @@ export interface ScanOptions extends ReportOptions {
   /** Navigation timeout in ms. Default 30000. */
   timeout?: number;
   viewport?: { width: number; height: number };
+  /**
+   * Refuse to load the page, or any request it makes, from loopback/private/link-local addresses.
+   * Turn on when scanning URLs from untrusted users (e.g. a public web service) to prevent SSRF.
+   */
+  blockPrivateNetwork?: boolean;
 }
 
 /** Run axe-core on a page that is already open in Playwright. Lets other tools (extension tests, crawlers) reuse the engine. */
@@ -31,6 +37,8 @@ export async function runAxe(page: import('playwright').Page): Promise<AxeResult
 export async function scan(opts: ScanOptions): Promise<Report> {
   if (!opts.url === !opts.html) throw new Error('Give exactly one of url or html');
   if (opts.url && !/^https?:\/\//i.test(opts.url)) throw new Error(`Only http(s) URLs can be scanned: ${opts.url}`);
+  if (opts.url && opts.blockPrivateNetwork && (await hostIsPrivate(new URL(opts.url).hostname)))
+    throw new Error('That address points to a private network and cannot be scanned');
 
   const browser =
     opts.browser ??
@@ -39,6 +47,14 @@ export async function scan(opts: ScanOptions): Promise<Report> {
   const context = await browser.newContext({ viewport: opts.viewport ?? { width: 1280, height: 800 }, bypassCSP: true });
   try {
     const page = await context.newPage();
+    if (opts.blockPrivateNetwork) {
+      // shortcut: checks DNS per host, not per connection, so DNS rebinding can slip through; pin resolved IPs via a proxy if this runs somewhere sensitive.
+      await page.route('**/*', async (route) => {
+        const u = new URL(route.request().url());
+        if (!/^(https?|wss?):$/.test(u.protocol)) return u.protocol === 'data:' || u.protocol === 'blob:' ? route.continue() : route.abort();
+        return (await hostIsPrivate(u.hostname)) ? route.abort('blockedbyclient') : route.continue();
+      });
+    }
     const timeout = opts.timeout ?? 30_000;
     if (opts.url) {
       await page.goto(opts.url, { waitUntil: 'load', timeout });

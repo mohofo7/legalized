@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { parseQuery } from '../src/handler.js';
+import { renderHome } from '../src/render.js';
+
+const q = (s: string) => parseQuery(new URLSearchParams(s));
+
+describe('parseQuery', () => {
+  it('adds https and keeps jurisdictions', () => {
+    expect(q('url=example.com&j=eu&j=ca')).toEqual({ url: 'https://example.com/', jurisdictions: ['EU', 'CA'] });
+  });
+  it('rejects empty, non-http and single-label hosts', () => {
+    expect(() => q('url=')).toThrow(/Enter/);
+    expect(() => q('url=file:///etc/passwd')).toThrow(/http/);
+    expect(() => q('url=localhost')).toThrow(/public/);
+    expect(() => q('url=example.com&j=xx')).toThrow(/at least one/);
+  });
+});
+
+describe('renderHome', () => {
+  it('escapes user input in the error state', () => {
+    const html = renderHome({ url: '"><script>alert(1)</script>', error: '<b>x</b>' });
+    expect(html).not.toContain('<script>alert');
+    expect(html).toContain('&lt;b&gt;x&lt;/b&gt;');
+    expect(html).toContain('aria-invalid="true"');
+  });
+});
