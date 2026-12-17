@@ -1,0 +1,71 @@
+import type { AxeResults } from 'axe-core';
+import { buildReport, type Report } from '@legalized/core/report';
+import { toMarkdown } from '@legalized/core/markdown';
+import { renderReport } from './render.js';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const status = $('status');
+const out = $('report');
+const button = $<HTMLButtonElement>('scan');
+
+async function activeTab(): Promise<chrome.tabs.Tab> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id || !/^https?:|^file:/.test(tab.url ?? '')) throw new Error('This page cannot be scanned. Open a website and try again.');
+  return tab;
+}
+
+async function scan(): Promise<void> {
+  button.disabled = true;
+  out.replaceChildren();
+  status.textContent = 'Scanning this page…';
+  try {
+    const tab = await activeTab();
+    const target = { tabId: tab.id! };
+    await chrome.scripting.executeScript({ target, files: ['axe.min.js'] });
+    const [res] = await chrome.scripting.executeScript({
+      target,
+      // Runs in the page: plain JS only, no closures over popup scope.
+      func: async (tags: string[]) => {
+        const axe = (window as unknown as { axe: { run: (ctx: Document, o: object) => Promise<unknown> } }).axe;
+        return JSON.parse(JSON.stringify(await axe.run(document, { runOnly: { type: 'tag', values: tags } })));
+      },
+      args: [['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']],
+    });
+    const report: Report = buildReport(res!.result as AxeResults, { title: tab.title });
+    status.textContent = `${report.summary.lawsFailed} of ${report.laws.length} laws breached, ${report.violations.filter((v) => !v.bestPractice).length} issues. Results below.`;
+    out.replaceChildren(
+      renderReport(report, {
+        markdown: () => toMarkdown(report),
+        copy: (t) => navigator.clipboard.writeText(t),
+        highlight: (t) =>
+          void chrome.scripting.executeScript({
+            target,
+            func: (path: string[]) => {
+              let root: Document | ShadowRoot = document;
+              let el: Element | null = null;
+              for (const sel of path) {
+                el = root.querySelector(sel);
+                if (!el) return;
+                root = el.shadowRoot ?? (el as HTMLIFrameElement).contentDocument ?? root;
+              }
+              const node = el as HTMLElement;
+              node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+              const prev = node.style.outline;
+              node.style.outline = '4px solid #c8102e';
+              node.style.outlineOffset = '2px';
+              setTimeout(() => (node.style.outline = prev), 3000);
+            },
+            args: [t],
+          }),
+      }),
+    );
+  } catch (e) {
+    status.textContent = (e as Error).message.includes('Cannot access')
+      ? 'The browser does not allow extensions on this page (for example the Web Store or settings pages).'
+      : (e as Error).message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+button.addEventListener('click', () => void scan());
