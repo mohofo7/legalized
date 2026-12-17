@@ -1,6 +1,11 @@
 {
   "name": "legalized",
-  "owner": { "name": "mohofo7" },
+  "owner": {
+    "name": "mohofo7"
+  },
+  "metadata": {
+    "description": "Accessibility legal-compliance tools for coding agents."
+  },
   "plugins": [
     {
       "name": "legalized",
