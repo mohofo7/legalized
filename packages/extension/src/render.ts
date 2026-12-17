@@ -10,7 +10,7 @@ export function h(tag: string, attrs: Record<string, string> = {}, ...children: 
   return el;
 }
 
-const JUR: Record<string, string> = { EU: 'EU', US: 'US', CA: 'Canada' };
+const JUR: Record<string, string> = { EU: 'EU', US: 'US', CA: 'Canada', UK: 'UK', AU: 'Australia', NO: 'Norway', CH: 'Switzerland', JP: 'Japan' };
 const IMPACT: Record<string, string> = { critical: 'Critical', serious: 'Serious', moderate: 'Moderate', minor: 'Minor' };
 
 export interface RenderHooks {

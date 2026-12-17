@@ -11,7 +11,7 @@ export {
   type FailingElement,
   type ReportOptions,
 } from './report.js';
-export { LAWS, lawCovers, lawsForCriterion, type Law, type Jurisdiction } from './laws.js';
+export { LAWS, JURISDICTIONS, JURISDICTION_CODES, lawCovers, lawsForCriterion, type Law, type Jurisdiction } from './laws.js';
 export { WCAG, inConformanceTarget, scFromAxeTag, type SuccessCriterion, type WcagLevel, type WcagVersion } from './wcag.js';
 export { FIXES } from './fixes.js';
 export { isPrivateAddress, hostIsPrivate } from './network.js';

@@ -6,7 +6,7 @@ const q = (s: string) => parseQuery(new URLSearchParams(s));
 
 describe('parseQuery', () => {
   it('adds https and keeps jurisdictions', () => {
-    expect(q('url=example.com&j=eu&j=ca')).toEqual({ url: 'https://example.com/', jurisdictions: ['EU', 'CA'] });
+    expect(q('url=example.com&j=eu&j=ca&j=uk&j=xx')).toEqual({ url: 'https://example.com/', jurisdictions: ['EU', 'CA', 'UK'] });
   });
   it('rejects empty, non-http and single-label hosts', () => {
     expect(() => q('url=')).toThrow(/Enter/);

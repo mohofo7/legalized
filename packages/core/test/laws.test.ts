@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LAWS, WCAG, lawsForCriterion, scFromAxeTag } from '../src/index.js';
+import { JURISDICTION_CODES, LAWS, WCAG, lawsForCriterion, scFromAxeTag } from '../src/index.js';
 
 const ids = (sc: string) => lawsForCriterion(sc).map((l) => l.id).sort();
 
@@ -29,8 +29,21 @@ describe('law mapping', () => {
     expect(ids('1.4.11')).toContain('eu-eaa');
   });
 
-  it('WCAG 2.2 target size is only required by Québec today', () => {
-    expect(ids('2.5.8')).toEqual(['ca-qc-sgqri-008']);
+  it('WCAG 2.2 target size is required by Québec, UK and Australia', () => {
+    expect(ids('2.5.8')).toEqual(['au-dda', 'ca-qc-sgqri-008', 'uk-equality-act', 'uk-psbar']);
+  });
+
+  it('Norway exempts prerecorded audio description and keeps private sector on WCAG 2.0', () => {
+    expect(ids('1.2.5')).not.toContain('no-ikt-public');
+    expect(ids('1.2.3')).not.toContain('no-ikt-private');
+    expect(ids('1.4.11')).toContain('no-ikt-public');
+    expect(ids('1.4.11')).not.toContain('no-ikt-private');
+  });
+
+  it('every jurisdiction has a law and every law has an https source', () => {
+    for (const j of JURISDICTION_CODES) expect(LAWS.some((l) => l.jurisdiction === j), j).toBe(true);
+    for (const l of LAWS) expect(l.source, l.id).toMatch(/^https:\/\//);
+    expect(new Set(LAWS.map((l) => l.id)).size).toBe(LAWS.length);
   });
 
   it('AODA and Québec exempt live captions', () => {
