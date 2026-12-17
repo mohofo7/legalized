@@ -1,4 +1,4 @@
-import type { Issue, Report } from './report.js';
+import type { Alert, Issue, Report } from './report.js';
 
 export interface MarkdownOptions {
   /** Max elements listed per issue. Default 5. */
@@ -25,6 +25,24 @@ function issueMd(v: Issue, n: number, max: number): string {
   return lines.join('\n');
 }
 
+function alertMd(a: Alert, n: number, max: number): string {
+  const lines = [`### A${n}. ${a.title} (${a.elements.length} element${a.elements.length === 1 ? '' : 's'})`];
+  lines.push(`- **Rule:** \`${a.ruleId}\`${a.source === 'axe' ? ' (axe-core, undecided)' : ''}`);
+  if (a.wcag.length) lines.push(`- **WCAG at stake:** ${a.wcag.map((c) => `${c.id} ${c.title} (Level ${c.level})`).join('; ')}`);
+  if (a.laws.length) lines.push(`- **Laws at stake:** ${a.laws.map((l) => l.shortName).join(', ')}`);
+  lines.push(`- **Why flagged:** ${a.description}`);
+  lines.push(`- **How to check:** ${a.verify}`);
+  if (a.fix !== a.verify) lines.push(`- **How to fix:** ${a.fix}`);
+  lines.push(`- **Where:**`);
+  for (const e of a.elements.slice(0, max)) {
+    lines.push(`  - \`${e.target.join(' > ')}\` — \`${e.html.replace(/\s+/g, ' ').slice(0, 200)}\``);
+    const note = a.source === 'heuristic' ? e.failureSummary : e.failureSummary.split('\n').slice(1).join(' ').trim();
+    if (note) lines.push(`    - ${note}`);
+  }
+  if (a.elements.length > max) lines.push(`  - …and ${a.elements.length - max} more`);
+  return lines.join('\n');
+}
+
 /** Compact Markdown rendering of a report, for agents, PR comments and copy/paste. */
 export function toMarkdown(r: Report, opts: MarkdownOptions = {}): string {
   const max = opts.maxElements ?? 5;
@@ -47,8 +65,14 @@ export function toMarkdown(r: Report, opts: MarkdownOptions = {}): string {
   ];
   if (opts.includeAdvisory !== false) {
     if (practice.length) out.push('', `## Best practices (${practice.length})`, practice.map((v, i) => issueMd(v, i + 1, max)).join('\n\n'));
-    if (r.needsReview.length)
-      out.push('', `## Needs manual review (${r.needsReview.length})`, r.needsReview.map((v) => `- ${v.title} (\`${v.ruleId}\`, ${v.elements.length} elements)`).join('\n'));
+    if (r.alerts.length)
+      out.push(
+        '',
+        `## Alerts: check by hand (${r.alerts.length})`,
+        'Not proven failures. Each one is a common barrier that no tool can decide; if confirmed, it breaches the WCAG criteria and laws listed.',
+        '',
+        r.alerts.map((a, i) => alertMd(a, i + 1, max)).join('\n\n'),
+      );
   }
   out.push('', `_${r.disclaimer}_`);
   return out.join('\n');

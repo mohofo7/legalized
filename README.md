@@ -2,6 +2,13 @@
 
 Scan a website for accessibility failures and see which laws they breach in the EU, US and Canada. Every failure says what is wrong, where, and how to fix it.
 
+Two kinds of findings:
+
+- **Issues** are proven failures (axe-core). Each names the WCAG criterion and every law it breaches.
+- **Alerts** are likely barriers a person must check by hand: checks axe could not decide, plus legalized's own pattern checks (vague link text, file-name alt text, video captions, text styled like a heading, mouse-only controls, linked PDFs and more). Each says how to check it and which laws are at stake. Alerts never change a law verdict.
+
+The report site and the browser extension also show a **page view**: the page with every issue and alert marked on it, plus structure (landmarks, headings), keyboard order and contrast views.
+
 > Automated testing finds only part of all accessibility barriers. A clean scan does not prove legal compliance, and this tool is not legal advice.
 
 ## Quick start
@@ -49,7 +56,7 @@ A failure maps to a law when its WCAG criterion is inside that law's conformance
 
 ## Packages
 
-- [`@legalized/core`](packages/core): the engine. `scan({ url })` or `scan({ html })` returns a `Report`; `buildReport(axeResults)` works without a browser; `runAxe(page)` runs on any open Playwright page. Laws and WCAG data are exported for reuse.
+- [`@legalized/core`](packages/core): the engine. `scan({ url })` or `scan({ html })` returns a `Report`; `buildReport(axeResults)` works without a browser; `runAxe(page)` runs on any open Playwright page. `scan({ pageView: true })` adds a screenshot with element positions, headings, landmarks and focus order. Laws and WCAG data are exported for reuse.
 - [`@legalized/cli`](packages/cli): the `legalized` command.
 - [`packages/web`](packages/web): the report website (Vercel).
 - [`packages/extension`](packages/extension): Chrome/Edge/Firefox extension that checks the open tab, including pages behind a login.
@@ -62,7 +69,7 @@ pnpm test        # unit + browser tests
 pnpm typecheck
 ```
 
-Set `LEGALIZED_CHROMIUM=/path/to/chrome` to use a specific Chromium binary.
+Set `LEGALIZED_CHROMIUM=/path/to/chrome` to use a specific Chromium binary. The extension test loads the real extension, which needs full Chromium rather than the headless shell: set `LEGALIZED_CHROME` if Playwright's own is not installed.
 
 ## License
 

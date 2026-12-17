@@ -1,4 +1,3 @@
-import { execSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -8,7 +7,6 @@ import { chromium, type Browser } from 'playwright';
 // then adds inaccessible markup to that page, so the whole pipeline (inject axe, run, buildReport, render) runs for real.
 let browser: Browser;
 beforeAll(async () => {
-  execSync('node build.mjs', { cwd: join(__dirname, '..') });
   browser = await chromium.launch({ executablePath: process.env.LEGALIZED_CHROMIUM });
 });
 afterAll(() => browser?.close());

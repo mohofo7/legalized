@@ -2,6 +2,7 @@ import axe from 'axe-core';
 import type { AxeResults } from 'axe-core';
 import { chromium, type Browser } from 'playwright';
 import { hostIsPrivate } from './network.js';
+import { collectAlerts, mapPage } from './page.js';
 import { buildReport, type Report, type ReportOptions } from './report.js';
 
 export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
@@ -23,7 +24,14 @@ export interface ScanOptions extends ReportOptions {
    * Turn on when scanning URLs from untrusted users (e.g. a public web service) to prevent SSRF.
    */
   blockPrivateNetwork?: boolean;
+  /**
+   * Also capture a page view: a full-page screenshot (JPEG data URL, cut at 8000px), the position of every
+   * failing element, headings, landmarks and keyboard focus order. Adds a few hundred KB to the report.
+   */
+  pageView?: boolean;
 }
+
+const MAX_SHOT_HEIGHT = 8000;
 
 /** Run axe-core on a page that is already open in Playwright. Lets other tools (extension tests, crawlers) reuse the engine. */
 export async function runAxe(page: import('playwright').Page): Promise<AxeResults> {
@@ -64,7 +72,19 @@ export async function scan(opts: ScanOptions): Promise<Report> {
       await page.setContent(opts.html!, { waitUntil: 'load', timeout });
     }
     const results = await runAxe(page);
-    return buildReport(results, { title: await page.title() }, opts);
+    const alerts = await page.evaluate(collectAlerts);
+    const report = buildReport(results, { title: await page.title(), alerts }, opts);
+    if (opts.pageView) {
+      const els = [...report.violations, ...report.alerts].flatMap((i) => i.elements);
+      const { boxes, ...map } = await page.evaluate(mapPage, els.map((e) => e.target));
+      els.forEach((e, i) => boxes[i] && (e.box = boxes[i]!));
+      const width = page.viewportSize()!.width;
+      const height = Math.min(map.height, MAX_SHOT_HEIGHT);
+      await page.evaluate(() => scrollTo(0, 0));
+      const shot = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true, clip: { x: 0, y: 0, width, height } });
+      report.page = { ...map, width, height, screenshot: `data:image/jpeg;base64,${shot.toString('base64')}` };
+    }
+    return report;
   } finally {
     await context.close();
     if (!opts.browser) await browser.close();

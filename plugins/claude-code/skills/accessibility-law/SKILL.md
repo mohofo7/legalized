@@ -11,7 +11,7 @@ The `legalized` MCP server scans pages with axe-core and maps every failure to W
 
 1. If a dev server is running, call `scan_url` on each page you changed (e.g. `http://localhost:3000/checkout`). Otherwise call `scan_html` with the rendered markup of the component.
 2. Fix every issue under "Issues that breach a law", most severe first. Use the selector and HTML under **Where** to find the code, and follow **How to fix**.
-3. Rescan until that section is empty. Then look at "Needs manual review" and fix what you can verify from code (for example, text over images).
+3. Rescan until that section is empty. Then work through "Alerts: check by hand". Each says how to check it; fix what you can verify from code (for example vague link text, a missing fieldset, or text over images), and list the rest for a person to check.
 4. Report what you fixed, and which laws the page no longer breaches by automated checks.
 
 ## Rules

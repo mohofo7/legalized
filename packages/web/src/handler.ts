@@ -28,9 +28,9 @@ export function parseQuery(params: URLSearchParams): Parsed {
   return { url: u.href, jurisdictions };
 }
 
-async function runScan(q: Parsed): Promise<Report> {
+async function runScan(q: Parsed, pageView = false): Promise<Report> {
   try {
-    return await scan({ url: q.url, jurisdictions: q.jurisdictions, browser: await getBrowser(), blockPrivateNetwork: true, timeout: 25_000 });
+    return await scan({ url: q.url, jurisdictions: q.jurisdictions, browser: await getBrowser(), blockPrivateNetwork: true, timeout: 25_000, pageView });
   } catch (e) {
     const m = (e as Error).message;
     if (/private network/.test(m)) throw new Error(m + '.');
@@ -53,7 +53,7 @@ export async function page(request: Request): Promise<Response> {
     return html(renderHome({ url: params.get('url') ?? '', error: (e as Error).message }), 400);
   }
   try {
-    const report = await runScan(q);
+    const report = await runScan(q, true);
     // Cache at the edge briefly so reloads and shared links don't rescan.
     return html(renderReport(report, q), 200, 'public, s-maxage=600, stale-while-revalidate=3600');
   } catch (e) {

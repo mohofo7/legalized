@@ -7,6 +7,8 @@ const require = createRequire(import.meta.url);
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist', { recursive: true });
 await build({ entryPoints: ['src/popup.ts'], bundle: true, format: 'esm', target: 'chrome120', outfile: 'dist/popup.js', minify: true });
+// Injected into pages with chrome.scripting: a classic script, not a module.
+await build({ entryPoints: ['src/overlay.ts'], bundle: true, format: 'iife', target: 'chrome120', outfile: 'dist/overlay.js', minify: true });
 await cp('static', 'dist', { recursive: true });
 await cp(require.resolve('axe-core/axe.min.js'), 'dist/axe.min.js');
 await cp('../web/public/fonts/archivo-latin.woff2', 'dist/archivo.woff2');

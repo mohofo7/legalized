@@ -26,7 +26,7 @@ function printText(r: Report): void {
   out.push(
     `${s.violations} issues on ${s.failingElements} elements ` +
       `(critical ${s.byImpact.critical}, serious ${s.byImpact.serious}, moderate ${s.byImpact.moderate}, minor ${s.byImpact.minor}). ` +
-      `${s.needsReview} checks need manual review.\n`,
+      `${s.alerts} alerts to check by hand.\n`,
   );
 
   out.push('LAWS');
@@ -48,6 +48,19 @@ function printText(r: Report): void {
     if (v.elements.length > 3) out.push(`       … and ${v.elements.length - 3} more`);
     out.push(`     More:  ${v.helpUrl}`);
   });
+
+  if (r.alerts.length) {
+    out.push('\nALERTS: check by hand (not proven failures; if confirmed, they breach the laws listed)');
+    r.alerts.forEach((a, i) => {
+      out.push(`\n ?  A${i + 1}. ${a.title}  [${a.ruleId}]`);
+      if (a.wcag.length) out.push(`     WCAG:  ${a.wcag.map((c) => `${c.id} ${c.title} (${c.level})`).join('; ')}`);
+      if (a.laws.length) out.push(`     Laws:  ${a.laws.map((l) => l.shortName).join(', ')}`);
+      out.push(`     Check: ${a.verify}`);
+      out.push(`     Where (${a.elements.length}):`);
+      for (const e of a.elements.slice(0, 3)) out.push(`       - ${e.target.join(' > ')}`);
+      if (a.elements.length > 3) out.push(`       … and ${a.elements.length - 3} more`);
+    });
+  }
 
   out.push(`\n${r.disclaimer}\n`);
   console.log(out.join('\n'));

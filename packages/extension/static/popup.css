@@ -44,6 +44,9 @@ section { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--ink);
 .impact-critical { background: var(--red); border-color: var(--red); color: #fff; }
 .impact-serious { color: var(--red-ink); }
 .impact-minor, .impact-none { color: var(--ink-2); border-width: 1px; }
+.impact-alert { background: var(--ink); color: #fff; border-color: var(--ink); }
+.overlay-note { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.overlay-note .secondary[aria-pressed=true] { background: var(--ink); color: #fff; }
 .facts { display: grid; grid-template-columns: 78px 1fr; gap: 4px 10px; margin: 0 0 4px; font-size: 13px; }
 .facts dt { font-weight: 600; font-size: 12px; }
 .facts dd { margin: 0; }
