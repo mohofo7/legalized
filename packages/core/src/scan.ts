@@ -1,0 +1,56 @@
+import axe from 'axe-core';
+import type { AxeResults } from 'axe-core';
+import { chromium, type Browser } from 'playwright';
+import { buildReport, type Report, type ReportOptions } from './report.js';
+
+export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+
+export interface ScanOptions extends ReportOptions {
+  /** Page to load. Give either url or html. */
+  url?: string;
+  /** Raw HTML to scan instead of a URL (e.g. for editors or tests). */
+  html?: string;
+  /** Reuse a browser across scans. If omitted, one is launched and closed. */
+  browser?: Browser;
+  /** Path to a Chromium binary. Defaults to env LEGALIZED_CHROMIUM, then Playwright's own. */
+  executablePath?: string;
+  /** Navigation timeout in ms. Default 30000. */
+  timeout?: number;
+  viewport?: { width: number; height: number };
+}
+
+/** Run axe-core on a page that is already open in Playwright. Lets other tools (extension tests, crawlers) reuse the engine. */
+export async function runAxe(page: import('playwright').Page): Promise<AxeResults> {
+  await page.addScriptTag({ content: axe.source });
+  return page.evaluate(
+    (tags) => (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: { type: 'tag', values: tags } }),
+    AXE_TAGS,
+  );
+}
+
+export async function scan(opts: ScanOptions): Promise<Report> {
+  if (!opts.url === !opts.html) throw new Error('Give exactly one of url or html');
+  if (opts.url && !/^https?:\/\//i.test(opts.url)) throw new Error(`Only http(s) URLs can be scanned: ${opts.url}`);
+
+  const browser =
+    opts.browser ??
+    (await chromium.launch({ executablePath: opts.executablePath ?? process.env.LEGALIZED_CHROMIUM }));
+  // bypassCSP: sites with a strict CSP would otherwise block the injected axe script.
+  const context = await browser.newContext({ viewport: opts.viewport ?? { width: 1280, height: 800 }, bypassCSP: true });
+  try {
+    const page = await context.newPage();
+    const timeout = opts.timeout ?? 30_000;
+    if (opts.url) {
+      await page.goto(opts.url, { waitUntil: 'load', timeout });
+      // Give client-rendered apps a moment to settle; don't fail if the network never goes idle.
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
+    } else {
+      await page.setContent(opts.html!, { waitUntil: 'load', timeout });
+    }
+    const results = await runAxe(page);
+    return buildReport(results, { title: await page.title() }, opts);
+  } finally {
+    await context.close();
+    if (!opts.browser) await browser.close();
+  }
+}
