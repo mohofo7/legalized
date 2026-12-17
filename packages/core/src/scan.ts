@@ -2,6 +2,7 @@ import axe from 'axe-core';
 import type { AxeResults } from 'axe-core';
 import { chromium, type Browser } from 'playwright';
 import { hostIsPrivate } from './network.js';
+import { ScanBlockedError, blockedMessage, detectBlock } from './blocked.js';
 import { collectAlerts, mapPage } from './page.js';
 import { buildReport, type Report, type ReportOptions } from './report.js';
 
@@ -42,6 +43,23 @@ export async function runAxe(page: import('playwright').Page): Promise<AxeResult
   );
 }
 
+const BLOCK_WAIT_MS = 12_000;
+
+/** Refuse to report on a bot check, block page or HTTP error page: a scan of it would look like a clean pass. */
+async function assertRealPage(page: import('playwright').Page, host: string, doc: () => { status: number; challenge: boolean } | undefined) {
+  // The page can navigate away (challenge solved) while we look, which throws inside evaluate: treat that as "check again".
+  const blockedBy = async () => (doc()?.challenge ? 'Cloudflare' : await page.evaluate(detectBlock).catch(() => 'navigating'));
+  let by = await blockedBy();
+  // Automatic (non-interactive) checks often clear by themselves in a few seconds.
+  for (const end = Date.now() + BLOCK_WAIT_MS; by && Date.now() < end; by = await blockedBy()) {
+    await page.waitForTimeout(1_000);
+    await page.waitForLoadState('load').catch(() => {});
+  }
+  if (by) throw new ScanBlockedError(blockedMessage(host, by === 'navigating' ? 'bot protection' : by), by);
+  const status = doc()?.status ?? 200;
+  if (status >= 400) throw new ScanBlockedError(blockedMessage(host, `HTTP ${status}`), `HTTP ${status}`);
+}
+
 export async function scan(opts: ScanOptions): Promise<Report> {
   if (!opts.url === !opts.html) throw new Error('Give exactly one of url or html');
   if (opts.url && !/^https?:\/\//i.test(opts.url)) throw new Error(`Only http(s) URLs can be scanned: ${opts.url}`);
@@ -65,9 +83,16 @@ export async function scan(opts: ScanOptions): Promise<Report> {
     }
     const timeout = opts.timeout ?? 30_000;
     if (opts.url) {
+      // Track the latest main-document response: a bot check that clears navigates to the real page.
+      let doc: { status: number; challenge: boolean } | undefined;
+      page.on('response', (r) => {
+        if (r.request().isNavigationRequest() && r.frame() === page.mainFrame())
+          doc = { status: r.status(), challenge: r.headers()['cf-mitigated'] === 'challenge' };
+      });
       await page.goto(opts.url, { waitUntil: 'load', timeout });
       // Give client-rendered apps a moment to settle; don't fail if the network never goes idle.
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
+      await assertRealPage(page, new URL(opts.url).host, () => doc);
     } else {
       await page.setContent(opts.html!, { waitUntil: 'load', timeout });
     }
