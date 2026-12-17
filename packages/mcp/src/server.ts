@@ -1,0 +1,139 @@
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { LAWS, WCAG, lawsForCriterion, scan, toMarkdown, type Jurisdiction, type Report } from '@legalized/core';
+import { chromium, type Browser } from 'playwright';
+import { z } from 'zod';
+
+const Jurisdictions = z
+  .array(z.enum(['EU', 'US', 'CA']))
+  .optional()
+  .describe('Limit to these jurisdictions. Omit for all (EU, US, CA).');
+const Format = z
+  .enum(['markdown', 'json'])
+  .optional()
+  .describe('markdown (default): compact report to read and act on. json: the full structured report.');
+
+let browser: Promise<Browser> | undefined;
+function getBrowser(): Promise<Browser> {
+  browser ??= chromium.launch({ executablePath: process.env.LEGALIZED_CHROMIUM }).catch((e: Error) => {
+    browser = undefined;
+    throw new Error(
+      `Could not start Chromium (${e.message.split('\n')[0]}). Run "npx playwright install chromium" or set LEGALIZED_CHROMIUM to a Chrome/Chromium binary.`,
+    );
+  });
+  return browser;
+}
+export async function closeBrowser(): Promise<void> {
+  if (browser) await (await browser).close().catch(() => {});
+  browser = undefined;
+}
+
+function result(report: Report, format: 'markdown' | 'json' = 'markdown') {
+  const summary = {
+    url: report.url,
+    lawsBreached: report.laws.filter((l) => l.status === 'fail').map((l) => l.shortName),
+    legalIssues: report.violations.filter((v) => !v.bestPractice).length,
+    failingElements: report.violations.filter((v) => !v.bestPractice).reduce((n, v) => n + v.elements.length, 0),
+    needsReview: report.summary.needsReview,
+  };
+  return {
+    content: [{ type: 'text' as const, text: format === 'json' ? JSON.stringify(report, null, 2) : toMarkdown(report) }],
+    structuredContent: summary,
+  };
+}
+
+const fail = (e: unknown) => ({ content: [{ type: 'text' as const, text: `Scan failed: ${(e as Error).message}` }], isError: true });
+
+export function createServer(): McpServer {
+  const server = new McpServer({ name: 'legalized', version: '0.1.0' });
+  const summarySchema = {
+    url: z.string(),
+    lawsBreached: z.array(z.string()),
+    legalIssues: z.number(),
+    failingElements: z.number(),
+    needsReview: z.number(),
+  };
+
+  server.registerTool(
+    'scan_url',
+    {
+      title: 'Scan a web page for accessibility law breaches',
+      description:
+        'Load a URL in headless Chromium, run axe-core WCAG 2.2 checks, and report which EU, US and Canadian accessibility laws each failure breaches (EAA, WAD, ADA Title II/III, Section 508, ACA, AODA, Québec SGQRI 008), with the failing elements and how to fix each. Works with localhost dev servers. Automated checks find only part of all barriers.',
+      inputSchema: { url: z.string().describe('http(s) URL, e.g. http://localhost:3000/checkout'), jurisdictions: Jurisdictions, format: Format },
+      outputSchema: summarySchema,
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ url, jurisdictions, format }) => {
+      try {
+        const u = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+        return result(await scan({ url: u, jurisdictions: jurisdictions as Jurisdiction[] | undefined, browser: await getBrowser() }), format);
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    'scan_html',
+    {
+      title: 'Scan an HTML snippet or page for accessibility law breaches',
+      description:
+        'Render HTML (a full document or a component fragment) in headless Chromium and run the same checks as scan_url. Use it to check markup you are writing before it ships. Relative assets will not load.',
+      inputSchema: { html: z.string().describe('HTML to render and check'), jurisdictions: Jurisdictions, format: Format },
+      outputSchema: summarySchema,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ html, jurisdictions, format }) => {
+      try {
+        const doc = /<html[\s>]/i.test(html) ? html : `<!doctype html><html lang="en"><head><title>Fragment</title></head><body><main>${html}</main></body></html>`;
+        return result(await scan({ html: doc, jurisdictions: jurisdictions as Jurisdiction[] | undefined, browser: await getBrowser() }), format);
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    'list_laws',
+    {
+      title: 'List the accessibility laws covered',
+      description: 'Each law: who must comply, the technical standard, the WCAG version and level it requires, exemptions, key dates and the source.',
+      inputSchema: { jurisdiction: z.enum(['EU', 'US', 'CA']).optional() },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ jurisdiction }) => ({
+      content: [{ type: 'text' as const, text: JSON.stringify(LAWS.filter((l) => !jurisdiction || l.jurisdiction === jurisdiction), null, 2) }],
+    }),
+  );
+
+  server.registerTool(
+    'explain_criterion',
+    {
+      title: 'Explain a WCAG success criterion and the laws that require it',
+      description: 'Given a WCAG 2.x success criterion number like "1.4.3", return its title, level, WCAG version and the laws that require it.',
+      inputSchema: { id: z.string().regex(/^\d\.\d\.\d{1,2}$/).describe('Success criterion number, e.g. 2.5.8') },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ id }) => {
+      const sc = WCAG[id];
+      if (!sc) return { content: [{ type: 'text' as const, text: `Unknown WCAG success criterion: ${id}` }], isError: true };
+      const laws = lawsForCriterion(id);
+      return {
+        content: [
+          {
+            type: 'text' as const,
+            text: [
+              `${sc.id} ${sc.title}: Level ${sc.level}, added in WCAG ${sc.since}${sc.removedIn ? `, removed in WCAG ${sc.removedIn}` : ''}.`,
+              `Understanding document: ${sc.url}`,
+              laws.length
+                ? `Required by: ${laws.map((l) => `${l.shortName} (${l.region ?? l.jurisdiction})`).join(', ')}.`
+                : 'No covered law requires it today.',
+            ].join('\n'),
+          },
+        ],
+      };
+    },
+  );
+
+  return server;
+}

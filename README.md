@@ -51,8 +51,8 @@ A failure maps to a law when its WCAG criterion is inside that law's conformance
 
 - [`@legalized/core`](packages/core): the engine. `scan({ url })` or `scan({ html })` returns a `Report`; `buildReport(axeResults)` works without a browser; `runAxe(page)` runs on any open Playwright page. Laws and WCAG data are exported for reuse.
 - [`@legalized/cli`](packages/cli): the `legalized` command.
-
-Planned on top of the same core: a web report site, an MCP server and agent plugins, and a browser extension.
+- [`packages/web`](packages/web): the report website (Vercel).
+- [`@legalized/mcp`](packages/mcp): MCP server for coding agents. Install guides for Claude Code, Cursor, VS Code, Codex and others in [`plugins/`](plugins).
 
 ## Development
 

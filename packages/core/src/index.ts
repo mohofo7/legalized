@@ -13,3 +13,4 @@ export { LAWS, lawCovers, lawsForCriterion, type Law, type Jurisdiction } from '
 export { WCAG, inConformanceTarget, scFromAxeTag, type SuccessCriterion, type WcagLevel, type WcagVersion } from './wcag.js';
 export { FIXES } from './fixes.js';
 export { isPrivateAddress, hostIsPrivate } from './network.js';
+export { toMarkdown, type MarkdownOptions } from './markdown.js';
