@@ -1,0 +1,4 @@
+/* The home page only: the shared poster theme. The report page keeps public/styles.css. */
+@import "tailwindcss";
+@import "./theme/theme.css";
+@source "./render.ts";

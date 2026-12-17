@@ -64,32 +64,184 @@ function scanForm(opts: { url?: string; jurisdictions?: Jurisdiction[]; error?: 
 </form>`;
 }
 
+// The home page uses the shared poster theme (public/home.css, built from src/home.css with Tailwind).
+function homeLayout(title: string, body: string): string {
+  return `<!doctype html>
+<html lang="en" data-accent="ember">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="Scan a website and see which accessibility laws in the EU, US and Canada it breaches, what failed, and how to fix it.">
+<link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/home.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<a class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-20 focus:bg-paper focus:p-2" href="#main">Skip to main content</a>
+<header class="sticky top-0 z-10 flex items-center justify-between border-b-2 border-ink bg-paper px-6 py-4 lg:px-8">
+  <a class="text-xl font-black tracking-tight no-underline" href="/" aria-label="legalized, home">legalized</a>
+  <nav aria-label="Site" class="flex gap-6 text-[0.9375rem] font-semibold">
+    <a class="hidden no-underline hover:underline sm:inline" href="#finds">What it finds</a>
+    <a class="no-underline hover:underline" href="#laws">Laws covered</a>
+    <a class="no-underline hover:underline" href="https://github.com/mohofo7/legalized">Source code</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+${body}
+</main>
+<footer class="field flex flex-col gap-2 px-6 py-6 text-[0.9375rem] lg:flex-row lg:justify-between lg:gap-8 lg:px-8">
+  <p class="m-0 max-w-[80ch]">${esc(DISCLAIMER)}</p>
+  <p class="m-0 font-bold">legalized is open source under the MIT license.</p>
+</footer>
+</body>
+</html>`;
+}
+
+function homeScanForm(opts: { url?: string; jurisdictions?: Jurisdiction[]; error?: string }): string {
+  const checked = (j: Jurisdiction) => (!opts.jurisdictions || opts.jurisdictions.includes(j) ? ' checked' : '');
+  const err = opts.error
+    ? `<p class="m-0 border-l-4 border-accent pl-3 text-accent-text" id="url-error"><strong>Could not scan.</strong> ${esc(opts.error)}</p>`
+    : '';
+  return `<form class="flex flex-col gap-4" action="/report" method="get" data-scan-form>
+  <div class="flex flex-col gap-2">
+    <label for="url" class="label">Website address</label>
+    <div class="flex">
+      <input id="url" name="url" type="text" inputmode="url" autocomplete="url" spellcheck="false" required
+        class="min-w-0 flex-1 border-2 border-r-0 border-ink bg-white px-4 py-3 text-lg" placeholder="example.com" value="${esc(opts.url)}"${opts.error ? ` aria-invalid="true" aria-describedby="url-error"` : ''}>
+      <button type="submit" class="btn-action cursor-pointer px-6 py-3">Scan</button>
+    </div>
+  </div>
+  ${err}
+  <fieldset class="m-0 flex flex-wrap gap-x-6 gap-y-2 border-0 p-0">
+    <legend class="label mb-2">Check against the law of</legend>
+    ${(['EU', 'US', 'CA'] as Jurisdiction[])
+      .map((j) => `<label class="flex items-center gap-2"><input class="size-5 accent-ink" type="checkbox" name="j" value="${j.toLowerCase()}"${checked(j)}> ${JURISDICTION_NAME[j]}</label>`)
+      .join('\n    ')}
+  </fieldset>
+  <p class="m-0 min-h-[1.5em] text-[0.9375rem]" role="status" aria-live="polite" data-scan-status></p>
+</form>`;
+}
+
+// Real axe-core rules and the WCAG criteria they fail.
+const ISSUE_EXAMPLES = [
+  { rule: 'color-contrast', what: 'Text too light against its background', wcag: '1.4.3' },
+  { rule: 'image-alt', what: 'Images with no text alternative', wcag: '1.1.1' },
+  { rule: 'label', what: 'Form fields with no label', wcag: '4.1.2' },
+  { rule: 'link-name', what: 'Links with no readable name', wcag: '2.4.4' },
+  { rule: 'html-has-lang', what: 'Page language not set', wcag: '3.1.1' },
+];
+const ALERT_EXAMPLES = [
+  'Vague link text, like “click here”',
+  'Alt text that is a file name',
+  'Videos that may lack captions',
+  'Text styled like a heading but not marked as one',
+  'Controls that only work with a mouse',
+  'Linked PDFs that need their own check',
+];
+const USES = [
+  { title: 'Before a launch', body: 'Scan the pages that matter and fix what breaks the law before anyone else finds it.' },
+  { title: 'After a demand letter', body: 'See which laws a page breaches, with the WCAG criterion and the element for each failure.' },
+  { title: 'In CI', body: 'The CLI exits with 1 when any law is breached, so a build can fail on it.' },
+  { title: 'Behind a login', body: 'The browser extension checks the open tab, and the MCP server hands reports to coding agents.' },
+];
+
 export function renderHome(opts: { url?: string; jurisdictions?: Jurisdiction[]; error?: string } = {}): string {
   const byJ = (j: Jurisdiction) => LAWS.filter((l) => l.jurisdiction === j);
-  return layout(
+  return homeLayout(
     opts.error ? 'Scan failed · legalized' : 'legalized · Accessibility law checker',
-    `<section class="intro" aria-labelledby="intro-title">
-  <h1 id="intro-title">Which accessibility laws does your website break?</h1>
-  <p class="lede">Enter an address. legalized loads the page in a real browser, runs automated WCAG 2.2 checks, and tells you which laws in the EU, US and Canada each failure breaches, where it is, and how to fix it.</p>
-  ${scanForm(opts)}
+    `<section class="grid grid-cols-1 border-b-2 border-ink lg:min-h-[calc(100svh-66px)] lg:grid-cols-12" aria-labelledby="intro-title">
+  <div class="flex flex-col justify-between gap-12 px-6 py-10 lg:col-span-5 lg:px-8 lg:py-12">
+    <div class="flex flex-col gap-6">
+      <p class="label m-0">Accessibility law checker</p>
+      <h1 id="intro-title" class="m-0 text-display lg:text-[clamp(3.5rem,5.6vw,6rem)]">Which laws does your site break?</h1>
+      <p class="m-0 max-w-[38ch] text-xl leading-snug">Enter an address. legalized loads the page in a real browser, runs automated WCAG 2.2 checks, and tells you which laws in the EU, US and Canada each failure breaches, where it is, and how to fix it.</p>
+    </div>
+    ${homeScanForm(opts)}
+  </div>
+  <figure class="field bg-lattice m-0 flex flex-col justify-center gap-6 px-6 py-10 lg:col-span-7 lg:px-10 lg:py-12" aria-labelledby="sample-title">
+    <p class="label m-0 text-on-accent-dim" id="sample-title">Sample report: one low-contrast footer tagline</p>
+    <ul class="m-0 grid list-none grid-cols-2 border-t-2 border-l-2 border-on-accent p-0 sm:grid-cols-4">
+      ${LAWS.map(
+        (l) => `<li class="flex flex-col gap-1 border-r-2 border-b-2 border-on-accent p-4">
+        <span class="label text-on-accent-dim">${esc(l.region ?? l.jurisdiction)}</span>
+        <span class="text-title">${esc(l.shortName)}</span>
+        <span class="font-mono text-[0.875rem]">FAIL 1.4.3</span>
+      </li>`,
+      ).join('')}
+    </ul>
+    <div class="well flex flex-col gap-1">
+      <span class="font-sans font-bold">Elements must meet minimum color contrast ratio thresholds</span>
+      <span>WCAG 1.4.3 Contrast (Minimum), AA · where: .footer__tagline</span>
+      <span>Fix: raise the contrast between text and its background to at least 4.5:1.</span>
+    </div>
+    <figcaption class="text-[0.9375rem] text-on-accent-dim"><b class="text-on-accent">One failure, eight laws.</b> Contrast is in every law's target, so a single grey tagline breaches all of them.</figcaption>
+  </figure>
 </section>
-<section class="laws" id="laws" aria-labelledby="laws-title">
-  <h2 id="laws-title">Laws covered</h2>
-  <p class="section-note">A failure counts against a law when its WCAG success criterion is inside the version and level that law requires, minus the law's exemptions.</p>
-  <div class="law-table-wrap">
-  <table class="law-table">
-    <thead><tr><th scope="col">Law</th><th scope="col">Who must comply</th><th scope="col">Web standard</th><th scope="col">Status</th></tr></thead>
+
+<section class="field border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="uses-title">
+  <div class="mb-12 grid items-end gap-4 lg:grid-cols-12 lg:gap-8">
+    <h2 id="uses-title" class="m-0 text-headline lg:col-span-7">What it&rsquo;s for</h2>
+    <p class="m-0 max-w-[46ch] text-on-accent-dim lg:col-span-5">Most scanners stop at WCAG rule names. legalized says which law each failure breaches, so a developer gets the fix and a manager gets the verdict.</p>
+  </div>
+  <ul class="m-0 grid list-none border-y-2 border-on-accent p-0 sm:grid-cols-2 lg:grid-cols-4">
+    ${USES.map(
+      (u) => `<li class="flex flex-col gap-2 border-on-accent px-4 pt-4 pb-6 not-last:border-b-2 sm:border-b-0 sm:not-last:border-r-2">
+      <h3 class="m-0 text-title">${u.title}</h3>
+      <p class="m-0 text-[0.9375rem] text-on-accent-dim">${u.body}</p>
+    </li>`,
+    ).join('')}
+  </ul>
+</section>
+
+<section id="finds" class="border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="finds-title">
+  <div class="mb-12 grid items-end gap-4 lg:grid-cols-12 lg:gap-8">
+    <h2 id="finds-title" class="m-0 text-headline lg:col-span-7">What it finds</h2>
+    <p class="m-0 max-w-[46ch] lg:col-span-5">Two kinds of findings. Only issues change a law verdict.</p>
+  </div>
+  <div class="grid gap-12 lg:grid-cols-12 lg:gap-8">
+    <div class="lg:col-span-7">
+      <h3 class="m-0 mb-1 text-title">Issues</h3>
+      <p class="m-0 mb-6 text-[0.9375rem]">Proven failures from axe-core. Each names the WCAG criterion and every law it breaches.</p>
+      <table class="w-full border-collapse">
+        <thead><tr class="border-y-2 border-ink"><th scope="col" class="label py-2 pr-4 text-left">Rule</th><th scope="col" class="label py-2 pr-4 text-left">What fails</th><th scope="col" class="label py-2 text-left">WCAG</th></tr></thead>
+        <tbody>
+          ${ISSUE_EXAMPLES.map(
+            (i) => `<tr class="border-b-2 border-ink align-baseline"><td class="py-3 pr-4 font-mono text-[0.875rem] text-accent-text">${i.rule}</td><td class="py-3 pr-4">${i.what}</td><td class="py-3 font-mono">${i.wcag}</td></tr>`,
+          ).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="lg:col-span-5">
+      <h3 class="m-0 mb-1 text-title">Alerts</h3>
+      <p class="m-0 mb-6 text-[0.9375rem]">Likely barriers a person must check by hand. Each says how to check it and which laws are at stake.</p>
+      <ul class="m-0 list-none border-t-2 border-ink p-0">
+        ${ALERT_EXAMPLES.map((a) => `<li class="flex items-baseline gap-3 border-b-2 border-ink py-3"><span class="tag">Check</span>${a}</li>`).join('')}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="laws" class="border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="laws-title">
+  <div class="mb-12 grid items-end gap-4 lg:grid-cols-12 lg:gap-8">
+    <h2 id="laws-title" class="m-0 text-headline lg:col-span-7">Laws covered</h2>
+    <p class="m-0 max-w-[46ch] lg:col-span-5">A failure counts against a law when its WCAG success criterion is inside the version and level that law requires, minus the law's exemptions.</p>
+  </div>
+  <div class="relative overflow-x-auto">
+  <table class="w-full min-w-[720px] border-collapse text-[0.9375rem]">
+    <thead><tr class="border-b-2 border-ink"><th scope="col" class="label py-2 pr-4 text-left">Law</th><th scope="col" class="label py-2 pr-4 text-left">Who must comply</th><th scope="col" class="label py-2 pr-4 text-left">Web standard</th><th scope="col" class="label py-2 text-left">Status</th></tr></thead>
     ${(['EU', 'US', 'CA'] as Jurisdiction[])
       .map(
         (j) => `<tbody>
-      <tr class="group"><th scope="rowgroup" colspan="4">${JURISDICTION_NAME[j]}</th></tr>
+      <tr><th scope="rowgroup" colspan="4" class="pt-8 pb-2 text-left text-title">${JURISDICTION_NAME[j]}</th></tr>
       ${byJ(j)
         .map(
-          (l) => `<tr>
-        <th scope="row"><span class="law-short">${esc(l.shortName)}</span>${l.region ? ` <span class="region">${esc(l.region)}</span>` : ''}<span class="law-name">${esc(l.name)}</span></th>
-        <td>${esc(l.appliesTo)}</td>
-        <td><span class="wcag-target">WCAG ${l.wcag.version} ${l.wcag.level}</span>${esc(l.standard)}</td>
-        <td>${esc(l.notes)} <a href="${esc(l.source)}">Source<span class="visually-hidden"> for ${esc(l.shortName)}</span></a></td>
+          (l) => `<tr class="border-t-2 border-ink align-baseline">
+        <th scope="row" class="py-3 pr-4 text-left"><span class="block text-lg font-extrabold">${esc(l.shortName)}${l.region ? ` <span class="label text-accent-text">${esc(l.region)}</span>` : ''}</span><span class="font-normal">${esc(l.name)}</span></th>
+        <td class="py-3 pr-4">${esc(l.appliesTo)}</td>
+        <td class="py-3 pr-4"><span class="block font-mono font-bold">WCAG ${l.wcag.version} ${l.wcag.level}</span>${esc(l.standard)}</td>
+        <td class="py-3">${esc(l.notes)} <a href="${esc(l.source)}" class="font-bold">Source<span class="sr-only"> for ${esc(l.shortName)}</span></a></td>
       </tr>`,
         )
         .join('')}
@@ -98,8 +250,16 @@ export function renderHome(opts: { url?: string; jurisdictions?: Jurisdiction[];
       .join('')}
   </table>
   </div>
+</section>
+
+<section class="bg-ink px-6 py-16 text-paper lg:px-8 lg:py-24" aria-labelledby="run-title">
+  <h2 id="run-title" class="m-0 mb-12 text-headline">Run it anywhere</h2>
+  <pre class="cmd m-0">pnpm install
+pnpm --filter @legalized/core exec playwright install chromium
+pnpm build
+node packages/cli/dist/index.js scan example.com -j eu,us</pre>
+  <p class="m-0 mt-8 max-w-[70ch] text-sm text-ink-dim">Also as a browser extension for pages behind a login, and an MCP server for Claude Code, Cursor, VS Code and Codex. Add <code class="font-mono">--json</code> for the full report.</p>
 </section>`,
-    { scripts: true },
   );
 }
 

@@ -2,6 +2,10 @@
 
 World: International Typographic Style on a working screen. White ground, true black type and rules, one signal red reserved for breaches. No cards, shadows or rounded corners.
 
+## Home page
+
+The home page (`renderHome`) uses the shared poster theme from github.com/mohofo7/design-theme with the `ember` accent (#c8102e, the same red). Its styles come from `src/home.css` (Tailwind v4 plus `src/theme/`), built to `public/home.css` by `pnpm build`. Layout: 5/7 hero with the scan form on paper and a sample verdict grid on the red lattice field, a full red "What it's for" section, issues versus alerts, the laws table, and an ink "Run it anywhere" section. Everything below applies to the report page.
+
 ## Tokens (public/styles.css `:root`)
 
 | Token | Value | Use |
