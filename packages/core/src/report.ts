@@ -1,6 +1,8 @@
-import type { AxeResults, ImpactValue, Result } from 'axe-core';
+import type { AxeResults, ImpactValue, NodeResult, Result } from 'axe-core';
+import { ALERT_RULES, AXE_VERIFY } from './alerts.js';
 import { FIXES } from './fixes.js';
 import { LAWS, lawCovers, type Jurisdiction, type Law } from './laws.js';
+import type { Box, PageMap, RawAlert } from './page.js';
 import { WCAG, scFromAxeTag, type SuccessCriterion } from './wcag.js';
 
 export interface LawRef {
@@ -16,6 +18,10 @@ export interface FailingElement {
   html: string;
   /** Element-specific explanation from axe of what is wrong and how to fix it. */
   failureSummary: string;
+  /** For color-contrast results: measured and required ratio and the colors axe found. */
+  contrast?: { ratio: number; required: number; foreground: string; background: string };
+  /** Position in the page (document CSS px), when the scan captured a page view. */
+  box?: Box;
 }
 
 export interface Issue {
@@ -32,6 +38,20 @@ export interface Issue {
   /** Not mapped to a WCAG criterion: good practice, not a legal requirement. */
   bestPractice: boolean;
   elements: FailingElement[];
+}
+
+/** Something a person must check by hand. Not a proven failure; if confirmed, it breaches the listed WCAG criteria and laws. */
+export interface Alert extends Issue {
+  /** How to check it by hand. */
+  verify: string;
+  /** axe: the engine could not decide ("incomplete"). heuristic: a legalized pattern check. */
+  source: 'axe' | 'heuristic';
+}
+
+/** A screenshot of the page with its structure, for visual overlays. */
+export interface PageView extends Omit<PageMap, 'boxes'> {
+  /** data: URL of a full-page JPEG, cut at height. */
+  screenshot: string;
 }
 
 export interface LawResult extends LawRef {
@@ -54,15 +74,18 @@ export interface Report {
   summary: {
     violations: number;
     failingElements: number;
-    needsReview: number;
+    /** Items a person must check by hand. */
+    alerts: number;
     passes: number;
     byImpact: Record<'critical' | 'serious' | 'moderate' | 'minor', number>;
     lawsFailed: number;
   };
   laws: LawResult[];
   violations: Issue[];
-  /** Checks axe could not decide automatically; a person must verify them. */
-  needsReview: Issue[];
+  /** Things a person must check by hand: undecided axe checks plus heuristic pattern checks. */
+  alerts: Alert[];
+  /** Present when the scan was asked for a page view (screenshot plus structure). */
+  page?: PageView;
   disclaimer: string;
 }
 
@@ -72,9 +95,19 @@ export const DISCLAIMER =
 
 const IMPACT_ORDER: Record<string, number> = { critical: 0, serious: 1, moderate: 2, minor: 3 };
 
+function contrastOf(n: NodeResult): FailingElement['contrast'] {
+  const d = [...n.any, ...n.all, ...n.none].find((c) => c.id === 'color-contrast' || c.id === 'color-contrast-enhanced')?.data as
+    | { contrastRatio?: number; expectedContrastRatio?: string; fgColor?: string; bgColor?: string }
+    | undefined;
+  if (!d?.contrastRatio || !d.expectedContrastRatio) return undefined;
+  return { ratio: d.contrastRatio, required: parseFloat(d.expectedContrastRatio), foreground: d.fgColor ?? '', background: d.bgColor ?? '' };
+}
+
+const lawRefs = (laws: Law[], wcag: SuccessCriterion[]): LawRef[] =>
+  laws.filter((l) => wcag.some((sc) => lawCovers(l, sc))).map(({ id, shortName, jurisdiction, region }) => ({ id, shortName, jurisdiction, region }));
+
 function toIssue(r: Result, laws: Law[]): Issue {
   const wcag = [...new Set(r.tags.map(scFromAxeTag).filter((x): x is string => x !== null))].map((id) => WCAG[id]!);
-  const hit = laws.filter((l) => wcag.some((sc) => lawCovers(l, sc)));
   return {
     ruleId: r.id,
     impact: r.impact ?? null,
@@ -83,13 +116,32 @@ function toIssue(r: Result, laws: Law[]): Issue {
     fix: FIXES[r.id] ?? r.help,
     helpUrl: r.helpUrl,
     wcag,
-    laws: hit.map(({ id, shortName, jurisdiction, region }) => ({ id, shortName, jurisdiction, region })),
+    laws: lawRefs(laws, wcag),
     bestPractice: wcag.length === 0,
-    elements: r.nodes.map((n) => ({
-      target: n.target.map(String),
-      html: n.html,
-      failureSummary: n.failureSummary ?? '',
-    })),
+    elements: r.nodes.map((n) => {
+      const contrast = contrastOf(n);
+      return { target: n.target.map(String), html: n.html, failureSummary: n.failureSummary ?? '', ...(contrast && { contrast }) };
+    }),
+  };
+}
+
+function heuristicAlert(a: RawAlert, laws: Law[]): Alert | null {
+  const rule = ALERT_RULES[a.id];
+  if (!rule) return null;
+  const wcag = rule.wcag.map((id) => WCAG[id]!);
+  return {
+    ruleId: a.id,
+    impact: null,
+    title: rule.title,
+    description: rule.description,
+    fix: rule.verify,
+    verify: rule.verify,
+    helpUrl: wcag[0]?.url ?? '',
+    wcag,
+    laws: lawRefs(laws, wcag),
+    bestPractice: wcag.length === 0,
+    elements: a.nodes.map((n) => ({ target: n.target, html: n.html, failureSummary: n.note ?? '' })),
+    source: 'heuristic',
   };
 }
 
@@ -102,10 +154,17 @@ export interface ReportOptions {
 }
 
 /** Turn raw axe results into a legal-compliance report. Pure: no browser needed. */
-export function buildReport(axe: AxeResults, meta: { title?: string } = {}, opts: ReportOptions = {}): Report {
+export function buildReport(
+  axe: AxeResults,
+  meta: { title?: string; /** From collectAlerts() run in the page. */ alerts?: RawAlert[]; page?: PageView } = {},
+  opts: ReportOptions = {},
+): Report {
   const laws = opts.jurisdictions ? LAWS.filter((l) => opts.jurisdictions!.includes(l.jurisdiction)) : LAWS;
   const violations = axe.violations.map((r) => toIssue(r, laws)).sort(byImpact);
-  const needsReview = axe.incomplete.map((r) => toIssue(r, laws)).sort(byImpact);
+  const alerts: Alert[] = [
+    ...axe.incomplete.map((r): Alert => ({ ...toIssue(r, laws), verify: AXE_VERIFY[r.id] ?? `Check by hand: ${r.help}.`, source: 'axe' })),
+    ...(meta.alerts ?? []).map((a) => heuristicAlert(a, laws)).filter((a): a is Alert => a !== null),
+  ].sort((a, b) => Number(b.laws.length > 0) - Number(a.laws.length > 0) || byImpact(a, b));
 
   const lawResults: LawResult[] = laws.map((l) => {
     const issues = violations.filter((v) => v.laws.some((x) => x.id === l.id));
@@ -139,14 +198,15 @@ export function buildReport(axe: AxeResults, meta: { title?: string } = {}, opts
     summary: {
       violations: violations.length,
       failingElements: violations.reduce((n, v) => n + v.elements.length, 0),
-      needsReview: needsReview.length,
+      alerts: alerts.length,
       passes: axe.passes.length,
       byImpact: impacts,
       lawsFailed: lawResults.filter((l) => l.status === 'fail').length,
     },
     laws: lawResults,
     violations,
-    needsReview,
+    alerts,
+    ...(meta.page && { page: meta.page }),
     disclaimer: DISCLAIMER,
   };
 }

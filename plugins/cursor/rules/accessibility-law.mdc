@@ -8,6 +8,6 @@ When you create or change UI:
 
 1. Call the `legalized` MCP tool `scan_url` on the changed page of the running dev server, or `scan_html` with the component's rendered markup.
 2. Fix every issue under "Issues that breach a law", most severe first, using the selector, HTML and "How to fix" text.
-3. Rescan until none remain, then check "Needs manual review".
+3. Rescan until none remain, then work through "Alerts: check by hand" and fix what you can verify from code.
 
 Never silence a rule with `aria-hidden`, `role="presentation"` or by removing focus outlines. Never call a page "compliant": say "no automated failures".

@@ -1,5 +1,7 @@
 import type { AxeResults } from 'axe-core';
-import { buildReport, type Report } from '@legalized/core/report';
+import { collectAlerts, type RawAlert } from '@legalized/core/page';
+import { buildReport, type Issue, type Report } from '@legalized/core/report';
+import type { OverlayItem } from './overlay.js';
 import { toMarkdown } from '@legalized/core/markdown';
 import { renderReport } from './render.js';
 
@@ -31,12 +33,33 @@ async function scan(): Promise<void> {
       },
       args: [['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']],
     });
-    const report: Report = buildReport(res!.result as AxeResults, { title: tab.title });
-    status.textContent = `${report.summary.lawsFailed} of ${report.laws.length} laws breached, ${report.violations.filter((v) => !v.bestPractice).length} issues. Results below.`;
+    const [heur] = await chrome.scripting.executeScript({ target, func: collectAlerts });
+    const report: Report = buildReport(res!.result as AxeResults, { title: tab.title, alerts: heur!.result as RawAlert[] });
+    const items = overlayItems(report);
+    const overlay = async (on: boolean) => {
+      if (on) await chrome.scripting.executeScript({ target, files: ['overlay.js'] });
+      await chrome.scripting.executeScript({
+        target,
+        func: (on: boolean, items: OverlayItem[]) => {
+          const api = (window as unknown as { __legalized?: { show(i: OverlayItem[]): void; hide(): void } }).__legalized;
+          if (on) api?.show(items);
+          else api?.hide();
+        },
+        args: [on, items],
+      });
+    };
+    let overlayOn = true;
+    await overlay(true);
+    status.textContent = `${report.summary.lawsFailed} of ${report.laws.length} laws breached, ${report.violations.filter((v) => !v.bestPractice).length} issues, ${report.alerts.length} alerts to check by hand. Results below.`;
     out.replaceChildren(
       renderReport(report, {
         markdown: () => toMarkdown(report),
         copy: (t) => navigator.clipboard.writeText(t),
+        toggleOverlay: async () => {
+          overlayOn = !overlayOn;
+          await overlay(overlayOn);
+          return overlayOn;
+        },
         highlight: (t) =>
           void chrome.scripting.executeScript({
             target,
@@ -66,6 +89,29 @@ async function scan(): Promise<void> {
   } finally {
     button.disabled = false;
   }
+}
+
+/** One marker per failing element, numbered like the report: 1… for law issues, B1… best practices, A1… alerts. */
+function overlayItems(r: Report): OverlayItem[] {
+  const out: OverlayItem[] = [];
+  const add = (list: Issue[], prefix: string, kind: OverlayItem['kind']) =>
+    list.forEach((v, i) => {
+      for (const e of v.elements)
+        out.push({
+          n: `${prefix}${i + 1}`,
+          kind,
+          title: v.title,
+          fix: 'verify' in v ? (v as { verify: string }).verify : v.fix,
+          wcag: v.wcag.map((c) => `${c.id} ${c.title}`).join('; '),
+          laws: v.laws.map((l) => l.shortName).join(', '),
+          target: e.target,
+          ...(e.contrast && { contrast: { ratio: e.contrast.ratio, required: e.contrast.required } }),
+        });
+    });
+  add(r.violations.filter((v) => !v.bestPractice), '', 'issue');
+  add(r.violations.filter((v) => v.bestPractice), 'B', 'practice');
+  add(r.alerts, 'A', 'alert');
+  return out;
 }
 
 button.addEventListener('click', () => void scan());

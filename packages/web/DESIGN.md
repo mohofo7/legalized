@@ -28,6 +28,8 @@ One row of laws grouped by jurisdiction. A breached law is a solid red field wit
 - Impact badge: uppercase label in a 2px box. Critical = red fill; serious = red text; moderate = black; minor = grey 1px.
 - Issue row: 12-column grid, meta in columns 1–2, body in 3–12; facts as a two-column `dl`; element list in `<details>`.
 - Focus: 3px black outline, white inside red fields.
+- Alert row: same as the issue row; the badge is a solid black "Check" box (never red: alerts are not breaches), with an outlined A-number matching its screenshot label. Facts read "Why flagged / How to check / Laws at stake".
+- Page view: the screenshot in a 2px black frame with a view switch of radio buttons styled as a joined black segmented bar. Layers are SVG over the image, switched by CSS `:has()` (no JS, no inline styles). Issues: red number tags and red frames; alerts: white tags with black dashed frames; structure: blue (#1d4ed8) dashed landmarks, black heading frames with level tags; order: numbered black dots on a dashed red path. Below 36rem the screenshot keeps 56rem width and scrolls sideways.
 
 ## Constraints
 

@@ -1,4 +1,4 @@
-import type { Issue, LawResult, Report } from '@legalized/core/report';
+import type { Alert, Issue, LawResult, Report } from '@legalized/core/report';
 
 type Child = Node | string | null | undefined | false;
 
@@ -19,6 +19,8 @@ export interface RenderHooks {
   /** Copy text to the clipboard. */
   copy(text: string): Promise<void>;
   markdown(): string;
+  /** Show or hide the inline page view; returns whether it is now shown. */
+  toggleOverlay?(): Promise<boolean>;
 }
 
 function verdict(l: LawResult): HTMLElement {
@@ -32,7 +34,8 @@ function verdict(l: LawResult): HTMLElement {
   );
 }
 
-function issue(v: Issue, hooks: RenderHooks): HTMLElement {
+function issue(v: Issue | Alert, hooks: RenderHooks): HTMLElement {
+  const alert = 'verify' in v;
   const where = h('ol', { class: 'nodes' });
   for (const e of v.elements.slice(0, 20)) {
     const sel = e.target.join(' › ');
@@ -47,6 +50,7 @@ function issue(v: Issue, hooks: RenderHooks): HTMLElement {
           return b;
         })(),
         h('pre', { class: 'snippet' }, h('code', {}, e.html)),
+        alert && 'source' in v && v.source === 'heuristic' && e.failureSummary ? h('p', { class: 'muted small' }, e.failureSummary) : null,
       ),
     );
   }
@@ -61,20 +65,22 @@ function issue(v: Issue, hooks: RenderHooks): HTMLElement {
       h(
         'summary',
         {},
-        h('span', { class: `impact impact-${v.impact ?? 'none'}` }, IMPACT[v.impact ?? ''] ?? 'Unrated'),
+        alert ? h('span', { class: 'impact impact-alert' }, 'Check') : h('span', { class: `impact impact-${v.impact ?? 'none'}` }, IMPACT[v.impact ?? ''] ?? 'Unrated'),
         h('span', { class: 'issue-title' }, v.title),
         h('span', { class: 'count' }, `${v.elements.length} element${v.elements.length === 1 ? '' : 's'}`),
       ),
       h(
         'dl',
         { class: 'facts' },
-        h('dt', {}, 'What failed'),
+        h('dt', {}, alert ? 'Why flagged' : 'What failed'),
         h('dd', {}, v.description),
-        h('dt', {}, 'How to fix'),
-        h('dd', { class: 'fix' }, v.fix, ' ', help),
+        alert ? h('dt', {}, 'How to check') : null,
+        alert ? h('dd', { class: 'fix' }, v.verify) : null,
+        alert && v.fix === v.verify ? null : h('dt', {}, 'How to fix'),
+        alert && v.fix === v.verify ? null : h('dd', { class: 'fix' }, v.fix, ' ', v.helpUrl ? help : null),
         h('dt', {}, 'WCAG'),
         h('dd', {}, v.wcag.length ? v.wcag.map((c) => `${c.id} ${c.title} (${c.level})`).join('; ') : 'Best practice'),
-        v.laws.length ? h('dt', {}, 'Laws') : null,
+        v.laws.length ? h('dt', {}, alert ? 'Laws at stake' : 'Laws') : null,
         v.laws.length ? h('dd', {}, v.laws.map((l) => l.shortName).join(', ')) : null,
       ),
       h('h4', {}, 'Where'),
@@ -92,9 +98,21 @@ export function renderReport(r: Report, hooks: RenderHooks): HTMLElement {
     copy.textContent = 'Copied';
     setTimeout(() => (copy.textContent = 'Copy report as Markdown'), 2000);
   });
+  let overlay: HTMLElement | null = null;
+  if (hooks.toggleOverlay) {
+    overlay = h('button', { type: 'button', class: 'secondary', 'aria-pressed': 'true' }, 'Page view on');
+    overlay.addEventListener('click', async () => {
+      const on = await hooks.toggleOverlay!();
+      overlay!.setAttribute('aria-pressed', String(on));
+      overlay!.textContent = on ? 'Page view on' : 'Page view off';
+    });
+  }
   return h(
     'div',
     {},
+    overlay
+      ? h('p', { class: 'overlay-note' }, overlay, h('span', { class: 'muted small' }, ' Markers, structure, keyboard order and contrast are drawn on the page.'))
+      : null,
     h(
       'section',
       { 'aria-labelledby': 'v-title' },
@@ -111,12 +129,13 @@ export function renderReport(r: Report, hooks: RenderHooks): HTMLElement {
     advisory.length
       ? h('section', { 'aria-labelledby': 'b-title' }, h('h2', { id: 'b-title' }, `Best practices (${advisory.length})`), h('ol', { class: 'issues' }, ...advisory.map((v) => issue(v, hooks))))
       : null,
-    r.needsReview.length
+    r.alerts.length
       ? h(
           'section',
           { 'aria-labelledby': 'r-title' },
-          h('h2', { id: 'r-title' }, `Needs manual review (${r.needsReview.length})`),
-          h('ol', { class: 'issues' }, ...r.needsReview.map((v) => issue(v, hooks))),
+          h('h2', { id: 'r-title' }, `Alerts: check by hand (${r.alerts.length})`),
+          h('p', { class: 'muted small' }, 'Not proven failures. Likely barriers no tool can decide. If one is confirmed, it breaches the laws listed.'),
+          h('ol', { class: 'issues' }, ...r.alerts.map((v) => issue(v, hooks))),
         )
       : null,
     h('div', { class: 'actions' }, copy),

@@ -33,7 +33,7 @@ function result(report: Report, format: 'markdown' | 'json' = 'markdown') {
     lawsBreached: report.laws.filter((l) => l.status === 'fail').map((l) => l.shortName),
     legalIssues: report.violations.filter((v) => !v.bestPractice).length,
     failingElements: report.violations.filter((v) => !v.bestPractice).reduce((n, v) => n + v.elements.length, 0),
-    needsReview: report.summary.needsReview,
+    alerts: report.summary.alerts,
   };
   return {
     content: [{ type: 'text' as const, text: format === 'json' ? JSON.stringify(report, null, 2) : toMarkdown(report) }],
@@ -50,7 +50,7 @@ export function createServer(): McpServer {
     lawsBreached: z.array(z.string()),
     legalIssues: z.number(),
     failingElements: z.number(),
-    needsReview: z.number(),
+    alerts: z.number().describe('Items to check by hand: likely barriers no tool can decide. Listed with how to verify in the report.'),
   };
 
   server.registerTool(
@@ -58,7 +58,7 @@ export function createServer(): McpServer {
     {
       title: 'Scan a web page for accessibility law breaches',
       description:
-        'Load a URL in headless Chromium, run axe-core WCAG 2.2 checks, and report which EU, US and Canadian accessibility laws each failure breaches (EAA, WAD, ADA Title II/III, Section 508, ACA, AODA, Québec SGQRI 008), with the failing elements and how to fix each. Works with localhost dev servers. Automated checks find only part of all barriers.',
+        'Load a URL in headless Chromium, run axe-core WCAG 2.2 checks, and report which EU, US and Canadian accessibility laws each failure breaches (EAA, WAD, ADA Title II/III, Section 508, ACA, AODA, Québec SGQRI 008), with the failing elements and how to fix each, plus alerts: likely barriers a person must check by hand, with how to verify them. Works with localhost dev servers. Automated checks find only part of all barriers.',
       inputSchema: { url: z.string().describe('http(s) URL, e.g. http://localhost:3000/checkout'), jurisdictions: Jurisdictions, format: Format },
       outputSchema: summarySchema,
       annotations: { readOnlyHint: true, openWorldHint: true },

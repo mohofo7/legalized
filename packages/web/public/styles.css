@@ -254,6 +254,65 @@ h2 { font-size: var(--step-3); font-weight: 800; letter-spacing: -0.02em; margin
 .node-summary { margin-top: 0.35rem; font-size: var(--step--1); color: var(--ink-2); white-space: pre-line; max-width: 80ch; }
 .empty { padding: 2rem 0; font-size: var(--step-1); max-width: 60ch; border-top: 2px solid var(--ink); }
 
+/* Alerts */
+.impact-alert { background: var(--ink); border-color: var(--ink); color: #fff; }
+.mark-n {
+  display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 0.35rem;
+  background: var(--red); color: #fff; font-weight: 800; font-size: var(--step--1);
+}
+.mark-n.mark-alert { background: var(--paper); color: var(--ink); border: 2px solid var(--ink); }
+.node-contrast { margin-top: 0.35rem; font-size: var(--step--1); }
+.node-contrast strong { color: var(--red-ink); }
+.figures dt a { color: inherit; }
+
+/* Page view: annotated screenshot, layers switched by radio buttons (no JS) */
+.pv-switch { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; border: 2px solid var(--ink); }
+.pv-switch label { position: relative; cursor: pointer; }
+.pv-switch label + label { border-left: 1px solid var(--ink); }
+.pv-switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.pv-switch span { display: flex; align-items: center; min-height: 2.75rem; padding: 0.5rem 1rem; font-weight: 600; }
+.pv-switch input:checked + span { background: var(--ink); color: #fff; }
+.pv-switch label:hover input:not(:checked) + span { background: var(--panel); }
+.pv-switch input:focus-visible + span { outline: 3px solid var(--red); outline-offset: -5px; }
+.pv-note { display: none; }
+.pv-frame { border: 2px solid var(--ink); max-height: 85vh; overflow: auto; background: var(--panel); }
+.pv-frame:focus-visible { outline-offset: 3px; }
+.pv-svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
+.pv-layer { display: none; }
+.pageview:has(#pv-issues:checked) :is(.pv-layer-issues, .pv-note-issues),
+.pageview:has(#pv-alerts:checked) :is(.pv-layer-alerts, .pv-note-alerts),
+.pageview:has(#pv-structure:checked) :is(.pv-layer-structure, .pv-note-structure, .pv-outline),
+.pageview:has(#pv-order:checked) :is(.pv-layer-order, .pv-note-order) { display: block; }
+/* Without :has support, show issues so the view is never empty. */
+@supports not selector(:has(*)) { .pv-layer-issues, .pv-note-issues { display: block; } .pv-switch { display: none; } }
+.pv-mark .pv-box { fill: none; stroke: var(--red); stroke-width: 3; }
+.pv-mark .pv-tag { fill: var(--red); stroke: #fff; stroke-width: 2; }
+.pv-mark text { fill: #fff; font-weight: 800; font-size: 14px; text-anchor: middle; }
+.pv-alert .pv-box { stroke: var(--ink); stroke-dasharray: 6 4; }
+.pv-alert .pv-tag { fill: #fff; stroke: var(--ink); }
+.pv-alert text { fill: var(--ink); }
+.pv-mark:hover .pv-box, .pv-mark:focus .pv-box { stroke-width: 5; }
+.pv-mark:focus { outline: none; }
+.pv-mark:focus .pv-tag { stroke: var(--ink); stroke-width: 4; }
+.pv-alert:focus .pv-tag { stroke: var(--red); }
+.pv-landmark { fill: none; stroke: #1d4ed8; stroke-width: 2; stroke-dasharray: 8 4; }
+.pv-ltag { fill: #1d4ed8; }
+.pv-ltext, .pv-htext { fill: #fff; font-size: 12px; font-weight: 700; }
+.pv-htext { text-anchor: middle; }
+.pv-heading { fill: none; stroke: var(--ink); stroke-width: 2; }
+.pv-htag { fill: var(--ink); }
+.pv-path { fill: none; stroke: var(--red); stroke-width: 2; stroke-dasharray: 6 4; }
+.pv-dot { fill: var(--ink); stroke: #fff; stroke-width: 2; }
+.pv-dtext { fill: #fff; font-size: 11px; font-weight: 800; text-anchor: middle; }
+.pv-cut { margin-top: 0.75rem; color: var(--ink-2); font-size: var(--step--1); }
+.pv-outline { display: none; margin-top: 1.5rem; }
+.pv-outline h3 { font-size: var(--step-1); font-weight: 700; margin-bottom: 0.5rem; }
+.pv-outline ol { list-style: none; padding: 0; border-top: 2px solid var(--ink); }
+.pv-outline li { padding: 0.4rem 0; border-bottom: 1px solid var(--hair); }
+.pv-outline .lv { display: inline-block; min-width: 2.5rem; font-weight: 800; }
+.pv-outline .lv-2 { padding-left: 1.5rem; } .pv-outline .lv-3 { padding-left: 3rem; } .pv-outline .lv-4 { padding-left: 4.5rem; }
+.pv-outline .lv-5 { padding-left: 6rem; } .pv-outline .lv-6 { padding-left: 7.5rem; }
+
 /* Law detail */
 .law-detail dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 var(--gutter); }
 .law-detail dl > div { border-top: 1px solid var(--ink); padding: 1rem 0 1.5rem; scroll-margin-top: 1rem; }
@@ -294,4 +353,10 @@ h2 { font-size: var(--step-3); font-weight: 800; letter-spacing: -0.02em; margin
   .issue-facts { grid-template-columns: 1fr; gap: 0.15rem; }
   .issue-facts dd + dt { margin-top: 0.6rem; }
   .masthead nav { gap: 1rem; }
+  .pv-switch { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .pv-switch label + label { border-left: 0; }
+  .pv-switch label:nth-child(odd) { border-right: 1px solid var(--ink); }
+  .pv-switch label:nth-child(n + 3) { border-top: 1px solid var(--ink); }
+  /* Keep the screenshot legible: scroll it sideways instead of shrinking it to a thumbnail. */
+  .pv-svg { width: 56rem; max-width: none; }
 }
