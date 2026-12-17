@@ -6,14 +6,19 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && pnpm build:css",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "dev": "node dist/dev.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:css": "tailwindcss -i src/home.css -o public/home.css --minify"
   },
   "dependencies": {
     "@legalized/core": "workspace:*",
     "@sparticuz/chromium": "^158.0.1",
     "playwright": "^1.55.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
   }
 }

@@ -5,3 +5,4 @@ report*.json
 .impeccable/review/
 .impeccable/questions/
 .vercel
+packages/web/public/home.css
