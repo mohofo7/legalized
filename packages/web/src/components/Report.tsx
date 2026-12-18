@@ -49,7 +49,7 @@ export function Report({ report: r, jurisdictions }: { report: ScanReport; juris
 
   return (
     <>
-      <section className="border-b-2 border-ink px-6 py-10 lg:px-8 lg:py-14" aria-labelledby="report-title">
+      <section className="border-b-2 border-ink px-page py-10 lg:py-14" aria-labelledby="report-title">
         <p className="label m-0 mb-4">Accessibility law report</p>
         <h1 id="report-title" className="m-0 text-headline break-words">
           <span className="sr-only">Accessibility law report for </span>
@@ -70,7 +70,7 @@ export function Report({ report: r, jurisdictions }: { report: ScanReport; juris
         </p>
       </section>
 
-      <section className="border-b-2 border-ink px-6 py-12 lg:px-8 lg:py-16" aria-labelledby="verdicts-title">
+      <section className="border-b-2 border-ink px-page py-12 lg:py-16" aria-labelledby="verdicts-title">
         <SectionHead id="verdicts-title" title="Law verdicts">
           <strong className="text-figure">{nf.format(s.lawsFailed)}</strong> of {nf.format(r.laws.length)} laws breached by automated checks.
         </SectionHead>
@@ -94,7 +94,7 @@ export function Report({ report: r, jurisdictions }: { report: ScanReport; juris
         </p>
       </section>
 
-      <section className="border-b-2 border-ink px-6 py-8 lg:px-8" aria-labelledby="summary-title">
+      <section className="border-b-2 border-ink px-page py-8" aria-labelledby="summary-title">
         <h2 id="summary-title" className="sr-only">
           Summary
         </h2>
@@ -112,7 +112,7 @@ export function Report({ report: r, jurisdictions }: { report: ScanReport; juris
 
       <PageView report={r} legal={legal} />
 
-      <section className="border-b-2 border-ink px-6 py-12 lg:px-8 lg:py-16" aria-labelledby="issues-title">
+      <section className="border-b-2 border-ink px-page py-12 lg:py-16" aria-labelledby="issues-title">
         <SectionHead id="issues-title" title="Issues that breach a law">
           Proven failures. Each lists the WCAG criterion, every law it breaches, where it is and how to fix it.
         </SectionHead>
@@ -127,7 +127,7 @@ export function Report({ report: r, jurisdictions }: { report: ScanReport; juris
       </section>
 
       {practice.length > 0 && (
-        <section className="border-b-2 border-ink px-6 py-12 lg:px-8 lg:py-16" aria-labelledby="bp-title">
+        <section className="border-b-2 border-ink px-page py-12 lg:py-16" aria-labelledby="bp-title">
           <SectionHead id="bp-title" title="Best practices">
             Not legal requirements on their own, but they make the page easier to use with assistive technology.
           </SectionHead>
@@ -140,7 +140,7 @@ export function Report({ report: r, jurisdictions }: { report: ScanReport; juris
       )}
 
       {r.alerts.length > 0 && (
-        <section className="border-b-2 border-ink px-6 py-12 lg:px-8 lg:py-16" aria-labelledby="alerts-title">
+        <section className="border-b-2 border-ink px-page py-12 lg:py-16" aria-labelledby="alerts-title">
           <SectionHead id="alerts-title" title="Alerts: check by hand">
             Not proven failures. Each one is a common barrier that no automated tool can decide, such as vague link text, video without checked captions,
             or text over an image. If a check fails, it breaches the WCAG criteria and laws listed.
@@ -153,7 +153,7 @@ export function Report({ report: r, jurisdictions }: { report: ScanReport; juris
         </section>
       )}
 
-      <section className="border-b-2 border-ink px-6 py-12 lg:px-8 lg:py-16" aria-labelledby="lawd-title">
+      <section className="border-b-2 border-ink px-page py-12 lg:py-16" aria-labelledby="lawd-title">
         <SectionHead id="lawd-title" title="About these laws" />
         <dl className="m-0 border-t-2 border-ink">
           {r.laws.map((l) => (
@@ -176,7 +176,7 @@ export function Report({ report: r, jurisdictions }: { report: ScanReport; juris
         </dl>
       </section>
 
-      <section className="px-6 py-12 lg:px-8 lg:py-16" aria-labelledby="again-title">
+      <section className="px-page py-12 lg:py-16" aria-labelledby="again-title">
         <div className="grid gap-8 lg:grid-cols-12">
           <h2 id="again-title" className="m-0 text-headline lg:col-span-5">
             Scan another page

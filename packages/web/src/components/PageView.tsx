@@ -45,7 +45,7 @@ export function PageView({ report: r, legal }: { report: Report; legal: Issue[] 
   const counts: Record<string, number | undefined> = { issues: issueMarks.length, alerts: alertMarks.length };
 
   return (
-    <section className="pageview border-b-2 border-ink px-6 py-12 lg:px-8 lg:py-16" aria-labelledby="pv-title">
+    <section className="pageview border-b-2 border-ink px-page py-12 lg:py-16" aria-labelledby="pv-title">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <h2 id="pv-title" className="m-0 text-headline">
           Page view

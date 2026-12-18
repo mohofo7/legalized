@@ -1,4 +1,5 @@
 import { JURISDICTIONS, JURISDICTION_CODES, LAWS, type Jurisdiction } from '@legalized/core';
+import { Fragment } from 'react';
 import { jurisdictionOptions, toCodes } from '@/lib/options';
 import { ScanForm } from './ScanForm';
 import { SectionHead } from './SectionHead';
@@ -26,6 +27,53 @@ const USES = [
   { title: 'Behind a login', body: 'The browser extension checks the open tab, and the MCP server hands reports to coding agents.' },
 ];
 
+// Grid columns for the law matrix, by how many WCAG versions the laws ask for (literal for Tailwind).
+const LAW_COLS = ['', 'md:grid-cols-[10rem_1fr]', 'md:grid-cols-[10rem_1fr_1fr]', 'md:grid-cols-[10rem_1fr_1fr_1fr]'];
+
+const box = 'flex min-h-32 flex-col justify-center gap-2 border-2 border-ink bg-white p-3 font-mono text-[0.75rem]';
+// Small pictures for the "What it's for" cards. Decorative: the card text says the same.
+const USE_VISUALS = [
+  <div key="launch" className={box} aria-hidden="true">
+    <span className="flex items-center gap-2"><span className="block h-2 w-1/2 bg-ink" /><span className="ml-auto bg-accent px-1.5 text-on-accent">3</span></span>
+    <span className="flex items-center gap-2"><span className="block h-2 w-2/3 bg-ink/30" /><span className="ml-auto bg-accent px-1.5 text-on-accent">1</span></span>
+    <span className="flex items-center gap-2"><span className="block h-2 w-2/5 bg-ink/30" /><span className="ml-auto border-2 border-ink px-1">0</span></span>
+    <span className="mt-1 self-start bg-ink px-1.5 text-paper">fix before launch</span>
+  </div>,
+  <div key="letter" className={box} aria-hidden="true">
+    <span className="border-l-4 border-ink pl-2 font-sans text-[0.8125rem] italic">&ldquo;&hellip;your website is not accessible under the ADA&hellip;&rdquo;</span>
+    <span className="grid grid-cols-3 gap-[2px] bg-ink p-[2px]"><span className="bg-accent px-1 text-on-accent">ADA III</span><span className="bg-accent px-1 text-on-accent">1.4.3</span><span className="bg-accent px-1 text-on-accent">.price</span></span>
+  </div>,
+  <div key="ci" className="flex min-h-32 flex-col justify-center gap-1 bg-ink p-3 font-mono text-[0.75rem] text-paper" aria-hidden="true">
+    <span className="text-ink-dim">$ legalized scan shop.example</span>
+    <span>EAA&nbsp;&nbsp;&nbsp;&nbsp;breached</span>
+    <span>ADA&nbsp;&nbsp;&nbsp;&nbsp;breached</span>
+    <span className="mt-1 self-start bg-accent px-1.5 text-on-accent">exit 1 &middot; build failed</span>
+  </div>,
+  <div key="login" className={box} aria-hidden="true">
+    <span className="flex items-center gap-2 border-2 border-ink px-2 py-1"><span className="size-2.5 bg-ink" />account.example/orders<span className="ml-auto size-4 bg-accent" /></span>
+    <span className="ml-auto w-3/4 border-2 border-ink bg-paper p-2 font-sans"><b className="block text-[0.8125rem]">legalized</b><span className="text-[0.75rem]">This tab: 2 issues, 4 laws</span></span>
+  </div>,
+];
+
+// One tiny broken example per issue rule, for the "What it finds" cards.
+const ISSUE_VISUALS: Record<string, React.ReactNode> = {
+  'color-contrast': (
+    <span className="flex items-center gap-3"><span className="text-3xl font-bold text-[#c8c8c8]">Aa</span><span className="font-mono text-[0.75rem]">1.6 : 1</span><span className="text-3xl font-bold text-ink">Aa</span><span className="font-mono text-[0.75rem]">18 : 1</span></span>
+  ),
+  'image-alt': (
+    <span className="flex items-center gap-3"><span className="block h-10 w-16 bg-on-accent-dim" /><span className="font-mono text-[0.75rem]">&lt;img src=&quot;boot.jpg&quot;&gt;<br /><span className="text-accent-text">alt = ?</span></span></span>
+  ),
+  label: (
+    <span className="flex w-full flex-col gap-1"><span className="block h-7 w-full border-2 border-ink/40" /><span className="font-mono text-[0.75rem] text-accent-text">no &lt;label&gt;, only a placeholder</span></span>
+  ),
+  'link-name': (
+    <span className="flex items-center gap-3"><span className="flex size-9 items-center justify-center border-2 border-ink text-lg">&rarr;</span><span className="font-mono text-[0.75rem]">&lt;a href=&quot;/next&quot;&gt;&lt;svg/&gt;&lt;/a&gt;<br /><span className="text-accent-text">name = &ldquo;&rdquo;</span></span></span>
+  ),
+  'html-has-lang': (
+    <span className="font-mono text-[0.8125rem]">&lt;html<span className="bg-on-accent-dim px-1 text-accent-text">&nbsp;lang=?&nbsp;</span>&gt;</span>
+  ),
+};
+
 const Step = ({ n, title, children, foot, tag }: { n: string; title: string; children: React.ReactNode; foot: string; tag: string }) => (
   <li className="flex min-w-0 flex-col gap-4 bg-paper p-5 text-ink">
     <div className="flex items-baseline justify-between gap-3">
@@ -39,10 +87,13 @@ const Step = ({ n, title, children, foot, tag }: { n: string; title: string; chi
   </li>
 );
 
+const versions = [...new Set(LAWS.map((l) => `${l.wcag.version} ${l.wcag.level}`))].sort();
+
 export function Home({ url, jurisdictions, error }: { url?: string; jurisdictions?: Jurisdiction[]; error?: string }) {
   return (
     <>
-      <section className="grid grid-cols-1 border-b-2 border-ink lg:min-h-[calc(100svh-66px)] lg:grid-cols-12" aria-labelledby="intro-title">
+      <section className="border-b-2 border-ink" aria-labelledby="intro-title">
+        <div className="mx-auto grid max-w-page grid-cols-1 lg:min-h-[min(calc(100svh-66px),56rem)] lg:grid-cols-12 min-[90rem]:border-x-2 min-[90rem]:border-ink">
         <div className="flex flex-col justify-between gap-12 px-6 py-10 lg:col-span-5 lg:px-8 lg:py-12">
           <div className="flex flex-col gap-6">
             <p className="label m-0">Accessibility law checker</p>
@@ -79,16 +130,18 @@ export function Home({ url, jurisdictions, error }: { url?: string; jurisdiction
             breaches all of them.
           </figcaption>
         </figure>
+        </div>
       </section>
 
-      <section className="border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="uses-title">
+      <section className="border-b-2 border-ink px-page py-16 lg:py-24" aria-labelledby="uses-title">
         <SectionHead id="uses-title" title="What it’s for">
           Most scanners stop at WCAG rule names. legalized says which law each failure breaches, so a developer gets the fix and a manager gets the
           verdict.
         </SectionHead>
-        <ul className="m-0 grid list-none border-y-2 border-ink p-0 sm:grid-cols-2 lg:grid-cols-4">
-          {USES.map((u) => (
-            <li key={u.title} className="flex flex-col gap-2 border-ink px-4 pt-4 pb-6 not-last:border-b-2 sm:border-b-0 sm:not-last:border-r-2">
+        <ul className="m-0 grid list-none grid-cols-1 gap-[2px] border-2 border-ink bg-ink p-0 md:grid-cols-2 lg:grid-cols-4">
+          {USES.map((u, i) => (
+            <li key={u.title} className="flex min-w-0 flex-col gap-4 bg-paper p-6">
+              {USE_VISUALS[i]}
               <h3 className="m-0 text-title">{u.title}</h3>
               <p className="m-0 text-[0.9375rem]">{u.body}</p>
             </li>
@@ -96,7 +149,7 @@ export function Home({ url, jurisdictions, error }: { url?: string; jurisdiction
         </ul>
       </section>
 
-      <section id="how" className="field bg-lattice border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="how-title">
+      <section id="how" className="field bg-lattice border-b-2 border-ink px-page py-16 lg:py-24" aria-labelledby="how-title">
         <SectionHead id="how-title" title="How a scan works" dim>
           Four stages, about ten seconds. The numbers below come from a real scan of the sample shop page in the next section.
         </SectionHead>
@@ -160,7 +213,7 @@ export function Home({ url, jurisdictions, error }: { url?: string; jurisdiction
         </ol>
       </section>
 
-      <section id="sample" className="border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="sample-report-title">
+      <section id="sample" className="border-b-2 border-ink px-page py-16 lg:py-24" aria-labelledby="sample-report-title">
         <SectionHead id="sample-report-title" title="A real report">
           From a scan of a made-up outdoor shop page with grey prices, pale buttons and images without alt text. Two failures were enough to breach
           every law it was checked against.
@@ -195,7 +248,7 @@ export function Home({ url, jurisdictions, error }: { url?: string; jurisdiction
         </div>
       </section>
 
-      <section id="finds" className="border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="finds-title">
+      <section id="finds" className="border-b-2 border-ink px-page py-16 lg:py-24" aria-labelledby="finds-title">
         <SectionHead id="finds-title" title="What it finds">
           Two kinds of findings. Only issues change a law verdict.
         </SectionHead>
@@ -203,24 +256,20 @@ export function Home({ url, jurisdictions, error }: { url?: string; jurisdiction
           <div className="lg:col-span-7">
             <h3 className="m-0 mb-1 text-title">Issues</h3>
             <p className="m-0 mb-6 text-[0.9375rem]">Proven failures from axe-core. Each names the WCAG criterion and every law it breaches.</p>
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="border-y-2 border-ink">
-                  <th scope="col" className="label py-2 pr-4 text-left">Rule</th>
-                  <th scope="col" className="label py-2 pr-4 text-left">What fails</th>
-                  <th scope="col" className="label py-2 text-left">WCAG</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ISSUE_EXAMPLES.map((i) => (
-                  <tr key={i.rule} className="border-b-2 border-ink align-baseline">
-                    <td className="py-3 pr-4 font-mono text-[0.875rem] text-accent-text">{i.rule}</td>
-                    <td className="py-3 pr-4">{i.what}</td>
-                    <td className="py-3 font-mono">{i.wcag}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ul className="m-0 grid list-none grid-cols-1 gap-[2px] border-2 border-ink bg-ink p-0 sm:grid-cols-2">
+              {ISSUE_EXAMPLES.map((i) => (
+                <li key={i.rule} className="flex min-w-0 flex-col gap-3 bg-paper p-4 sm:last:odd:col-span-2">
+                  <div className="flex min-h-16 items-center bg-white p-3" aria-hidden="true">
+                    {ISSUE_VISUALS[i.rule]}
+                  </div>
+                  <p className="m-0">{i.what}</p>
+                  <p className="m-0 flex justify-between font-mono text-[0.8125rem]">
+                    <span className="text-accent-text">{i.rule}</span>
+                    <span>WCAG {i.wcag}</span>
+                  </p>
+                </li>
+              ))}
+            </ul>
           </div>
           <div className="lg:col-span-5">
             <h3 className="m-0 mb-1 text-title">Alerts</h3>
@@ -237,12 +286,44 @@ export function Home({ url, jurisdictions, error }: { url?: string; jurisdiction
         </div>
       </section>
 
-      <section id="laws" className="border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="laws-title">
+      <section id="laws" className="border-b-2 border-ink px-page py-16 lg:py-24" aria-labelledby="laws-title">
         <SectionHead id="laws-title" title="Laws covered">
           A failure counts against a law when its WCAG success criterion is inside the version and level that law requires, minus the law&rsquo;s
           exemptions.
         </SectionHead>
-        <div className="relative overflow-x-auto">
+        <div className={`mb-12 grid grid-cols-1 gap-[2px] border-2 border-ink bg-ink ${LAW_COLS[versions.length] ?? LAW_COLS[3]}`}>
+          <div className="hidden bg-paper md:block" />
+          {versions.map((v) => (
+            <div key={v} className="bg-ink px-4 py-3 font-mono font-bold text-paper">
+              Asks for WCAG {v}
+            </div>
+          ))}
+          {JURISDICTION_CODES.map((j) => (
+            <Fragment key={j}>
+              <div className="bg-paper px-4 py-3 text-title">{JURISDICTIONS[j]}</div>
+              {versions.map((v) => {
+                const laws = LAWS.filter((l) => l.jurisdiction === j && `${l.wcag.version} ${l.wcag.level}` === v);
+                return (
+                  <div key={v} className="flex min-h-16 flex-wrap content-center gap-2 bg-paper px-4 py-3">
+                    {laws.length ? (
+                      laws.map((l) => (
+                        <span key={l.id} className="field px-2 py-1 font-bold">
+                          {l.shortName}
+                          {l.region && <> <span className="font-normal text-on-accent-dim">{l.region}</span></>}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="font-mono text-[0.8125rem] text-ink/50">none</span>
+                    )}
+                  </div>
+                );
+              })}
+            </Fragment>
+          ))}
+        </div>
+        <details className="group border-y-2 border-ink">
+          <summary className="cursor-pointer py-4 text-title">Who must comply, standards and dates</summary>
+        <div className="relative overflow-x-auto pb-6">
           <table className="w-full min-w-[720px] border-collapse text-[0.9375rem]">
             <thead>
               <tr className="border-b-2 border-ink">
@@ -287,9 +368,10 @@ export function Home({ url, jurisdictions, error }: { url?: string; jurisdiction
             ))}
           </table>
         </div>
+        </details>
       </section>
 
-      <section className="bg-ink px-6 py-16 text-paper lg:px-8 lg:py-24" aria-labelledby="run-title">
+      <section className="bg-ink px-page py-16 text-paper lg:py-24" aria-labelledby="run-title">
         <h2 id="run-title" className="m-0 mb-12 text-headline">
           Run it anywhere
         </h2>
