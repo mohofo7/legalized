@@ -1,11 +1,6 @@
 import { JURISDICTION_CODES, scan, ScanBlockedError, type Jurisdiction, type Report } from '@legalized/core';
-import { getBrowser } from './browser.js';
-import { renderHome, renderReport } from './render.js';
-
-const html = (body: string, status = 200, cache = 'no-store') =>
-  new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': cache } });
-
-interface Parsed {
+import { getBrowser } from './browser';
+export interface Parsed {
   url: string;
   jurisdictions?: Jurisdiction[];
 }
@@ -28,7 +23,7 @@ export function parseQuery(params: URLSearchParams): Parsed {
   return { url: u.href, jurisdictions };
 }
 
-async function runScan(q: Parsed, pageView = false): Promise<Report> {
+export async function runScan(q: Parsed, pageView = false): Promise<Report> {
   try {
     return await scan({ url: q.url, jurisdictions: q.jurisdictions, browser: await getBrowser(), blockPrivateNetwork: true, timeout: 25_000, pageView });
   } catch (e) {
@@ -40,25 +35,6 @@ async function runScan(q: Parsed, pageView = false): Promise<Report> {
     if (/net::ERR_/.test(m)) throw new Error(`The page could not be loaded (${/net::(ERR_\w+)/.exec(m)![1]}).`);
     console.error(e);
     throw new Error('Something went wrong while scanning. Try again in a moment.');
-  }
-}
-
-/** GET / and GET /report?url=… : server-rendered pages. */
-export async function page(request: Request): Promise<Response> {
-  const params = new URL(request.url).searchParams;
-  if (!params.has('url')) return html(renderHome(), 200, 'public, max-age=300');
-  let q: Parsed;
-  try {
-    q = parseQuery(params);
-  } catch (e) {
-    return html(renderHome({ url: params.get('url') ?? '', error: (e as Error).message }), 400);
-  }
-  try {
-    const report = await runScan(q, true);
-    // Cache at the edge briefly so reloads and shared links don't rescan.
-    return html(renderReport(report, q), 200, 'public, s-maxage=600, stale-while-revalidate=3600');
-  } catch (e) {
-    return html(renderHome({ url: params.get('url') ?? '', jurisdictions: q.jurisdictions, error: (e as Error).message }), 502);
   }
 }
 

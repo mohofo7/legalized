@@ -5,4 +5,5 @@ report*.json
 .impeccable/review/
 .impeccable/questions/
 .vercel
-packages/web/public/home.css
+packages/web/.next/
+packages/web/next-env.d.ts
