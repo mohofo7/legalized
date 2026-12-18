@@ -1,4 +1,5 @@
 import type { AxeResults } from 'axe-core';
+import { detectBlock } from '@legalized/core/blocked';
 import { collectAlerts, type RawAlert } from '@legalized/core/page';
 import { buildReport, type Issue, type Report } from '@legalized/core/report';
 import type { OverlayItem } from './overlay.js';
@@ -23,6 +24,9 @@ async function scan(): Promise<void> {
   try {
     const tab = await activeTab();
     const target = { tabId: tab.id! };
+    const [block] = await chrome.scripting.executeScript({ target, func: detectBlock });
+    if (block?.result)
+      throw new Error(`This tab shows a bot check from ${block.result as string}, not the page. Complete the check, then scan again.`);
     await chrome.scripting.executeScript({ target, files: ['axe.min.js'] });
     const [res] = await chrome.scripting.executeScript({
       target,
