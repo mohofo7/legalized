@@ -80,7 +80,7 @@ function homeLayout(title: string, body: string): string {
 </head>
 <body>
 <a class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-20 focus:bg-paper focus:p-2" href="#main">Skip to main content</a>
-<header class="sticky top-0 z-10 flex items-center justify-between border-b-2 border-ink bg-paper px-6 py-4 lg:px-8">
+<header class="sticky top-0 z-10 flex items-center justify-between border-b-2 border-ink bg-paper px-page py-4">
   <a class="text-xl font-black tracking-tight no-underline" href="/" aria-label="legalized, home">legalized</a>
   <nav aria-label="Site" class="flex gap-6 text-[0.9375rem] font-semibold">
     <a class="hidden no-underline hover:underline sm:inline" href="#finds">What it finds</a>
@@ -91,7 +91,7 @@ function homeLayout(title: string, body: string): string {
 <main id="main" tabindex="-1">
 ${body}
 </main>
-<footer class="field flex flex-col gap-2 px-6 py-6 text-[0.9375rem] lg:flex-row lg:justify-between lg:gap-8 lg:px-8">
+<footer class="field flex flex-col gap-2 px-page py-6 text-[0.9375rem] lg:flex-row lg:justify-between lg:gap-8">
   <p class="m-0 max-w-[80ch]">${esc(DISCLAIMER)}</p>
   <p class="m-0 font-bold">legalized is open source under the MIT license.</p>
 </footer>
@@ -147,11 +147,33 @@ const USES = [
   { title: 'Behind a login', body: 'The browser extension checks the open tab, and the MCP server hands reports to coding agents.' },
 ];
 
+// Grid columns for the law matrix, by how many WCAG versions the laws ask for (literal for Tailwind).
+const LAW_COLS = ['', 'md:grid-cols-[10rem_1fr]', 'md:grid-cols-[10rem_1fr_1fr]', 'md:grid-cols-[10rem_1fr_1fr_1fr]'];
+
+// Small pictures for the "What it's for" cards. Decorative: the card text says the same.
+const USE_VISUALS = [
+  `<div class="flex min-h-32 flex-col justify-center gap-2 border-2 border-ink bg-white p-3 font-mono text-[0.75rem]" aria-hidden="true"><span class="flex items-center gap-2"><span class="block h-2 w-1/2 bg-ink"></span><span class="ml-auto bg-accent px-1.5 text-on-accent">3</span></span><span class="flex items-center gap-2"><span class="block h-2 w-2/3 bg-ink/30"></span><span class="ml-auto bg-accent px-1.5 text-on-accent">1</span></span><span class="flex items-center gap-2"><span class="block h-2 w-2/5 bg-ink/30"></span><span class="ml-auto border-2 border-ink px-1">0</span></span><span class="mt-1 self-start bg-ink px-1.5 text-paper">fix before launch</span></div>`,
+  `<div class="flex min-h-32 flex-col justify-center gap-2 border-2 border-ink bg-white p-3 font-mono text-[0.75rem]" aria-hidden="true"><span class="border-l-4 border-ink pl-2 font-sans text-[0.8125rem] italic">&ldquo;&hellip;your website is not accessible under the ADA&hellip;&rdquo;</span><span class="grid grid-cols-3 gap-[2px] bg-ink p-[2px]"><span class="bg-accent px-1 text-on-accent">ADA III</span><span class="bg-accent px-1 text-on-accent">1.4.3</span><span class="bg-accent px-1 text-on-accent">.price</span></span></div>`,
+  `<div class="flex min-h-32 flex-col justify-center gap-1 bg-ink p-3 font-mono text-[0.75rem] text-paper" aria-hidden="true"><span class="text-ink-dim">$ legalized scan shop.example</span><span>EAA&nbsp;&nbsp;&nbsp;&nbsp;breached</span><span>ADA&nbsp;&nbsp;&nbsp;&nbsp;breached</span><span class="mt-1 self-start bg-accent px-1.5 text-on-accent">exit 1 &middot; build failed</span></div>`,
+  `<div class="flex min-h-32 flex-col justify-center gap-2 border-2 border-ink bg-white p-3 font-mono text-[0.75rem]" aria-hidden="true"><span class="flex items-center gap-2 border-2 border-ink px-2 py-1"><span class="size-2.5 bg-ink"></span>account.example/orders<span class="ml-auto size-4 bg-accent"></span></span><span class="ml-auto w-3/4 border-2 border-ink bg-paper p-2 font-sans"><b class="block text-[0.8125rem]">legalized</b><span class="text-[0.75rem]">This tab: 2 issues, 4 laws</span></span></div>`,
+];
+
+// One tiny broken example per issue rule, for the "What it finds" cards.
+const ISSUE_VISUALS: Record<string, string> = {
+  'color-contrast': `<span class="flex items-center gap-3"><span class="text-3xl font-bold text-[#c8c8c8]">Aa</span><span class="font-mono text-[0.75rem]">1.6 : 1</span><span class="text-3xl font-bold text-ink">Aa</span><span class="font-mono text-[0.75rem]">18 : 1</span></span>`,
+  'image-alt': `<span class="flex items-center gap-3"><span class="block h-10 w-16 bg-on-accent-dim"></span><span class="font-mono text-[0.75rem]">&lt;img src="boot.jpg"&gt;<br><span class="text-accent-text">alt = ?</span></span></span>`,
+  label: `<span class="flex w-full flex-col gap-1"><span class="block h-7 w-full border-2 border-ink/40"></span><span class="font-mono text-[0.75rem] text-accent-text">no &lt;label&gt;, only a placeholder</span></span>`,
+  'link-name': `<span class="flex items-center gap-3"><span class="flex size-9 items-center justify-center border-2 border-ink text-lg">&rarr;</span><span class="font-mono text-[0.75rem]">&lt;a href="/next"&gt;&lt;svg/&gt;&lt;/a&gt;<br><span class="text-accent-text">name = &ldquo;&rdquo;</span></span></span>`,
+  'html-has-lang': `<span class="font-mono text-[0.8125rem]">&lt;html<span class="bg-on-accent-dim px-1 text-accent-text">&nbsp;lang=?&nbsp;</span>&gt;</span>`,
+};
+
 export function renderHome(opts: { url?: string; jurisdictions?: Jurisdiction[]; error?: string } = {}): string {
   const byJ = (j: Jurisdiction) => LAWS.filter((l) => l.jurisdiction === j);
+  const versions = [...new Set(LAWS.map((l) => `${l.wcag.version} ${l.wcag.level}`))].sort();
   return homeLayout(
     opts.error ? 'Scan failed · legalized' : 'legalized · Accessibility law checker',
-    `<section class="grid grid-cols-1 border-b-2 border-ink lg:min-h-[calc(100svh-66px)] lg:grid-cols-12" aria-labelledby="intro-title">
+    `<section class="border-b-2 border-ink" aria-labelledby="intro-title">
+ <div class="mx-auto grid max-w-page grid-cols-1 lg:min-h-[min(calc(100svh-66px),56rem)] lg:grid-cols-12 min-[90rem]:border-x-2 min-[90rem]:border-ink">
   <div class="flex flex-col justify-between gap-12 px-6 py-10 lg:col-span-5 lg:px-8 lg:py-12">
     <div class="flex flex-col gap-6">
       <p class="label m-0">Accessibility law checker</p>
@@ -178,16 +200,18 @@ export function renderHome(opts: { url?: string; jurisdictions?: Jurisdiction[];
     </div>
     <figcaption class="text-[0.9375rem] text-on-accent-dim"><b class="text-on-accent">One failure, ${LAWS.length} laws.</b> Contrast is in every law's target, so a single grey tagline breaches all of them.</figcaption>
   </figure>
+ </div>
 </section>
 
-<section class="border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="uses-title">
+<section class="border-b-2 border-ink px-page py-16 lg:py-24" aria-labelledby="uses-title">
   <div class="mb-12 grid items-end gap-4 lg:grid-cols-12 lg:gap-8">
     <h2 id="uses-title" class="m-0 text-headline lg:col-span-7">What it&rsquo;s for</h2>
     <p class="m-0 max-w-[46ch] lg:col-span-5">Most scanners stop at WCAG rule names. legalized says which law each failure breaches, so a developer gets the fix and a manager gets the verdict.</p>
   </div>
-  <ul class="m-0 grid list-none border-y-2 border-ink p-0 sm:grid-cols-2 lg:grid-cols-4">
+  <ul class="m-0 grid list-none grid-cols-1 gap-[2px] border-2 border-ink bg-ink p-0 md:grid-cols-2 lg:grid-cols-4">
     ${USES.map(
-      (u) => `<li class="flex flex-col gap-2 border-ink px-4 pt-4 pb-6 not-last:border-b-2 sm:border-b-0 sm:not-last:border-r-2">
+      (u, i) => `<li class="flex min-w-0 flex-col gap-4 bg-paper p-6">
+      ${USE_VISUALS[i]}
       <h3 class="m-0 text-title">${u.title}</h3>
       <p class="m-0 text-[0.9375rem]">${u.body}</p>
     </li>`,
@@ -195,7 +219,7 @@ export function renderHome(opts: { url?: string; jurisdictions?: Jurisdiction[];
   </ul>
 </section>
 
-<section id="how" class="field bg-lattice border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="how-title">
+<section id="how" class="field bg-lattice border-b-2 border-ink px-page py-16 lg:py-24" aria-labelledby="how-title">
   <div class="mb-12 grid items-end gap-4 lg:grid-cols-12 lg:gap-8">
     <h2 id="how-title" class="m-0 text-headline lg:col-span-7">How a scan works</h2>
     <p class="m-0 max-w-[46ch] text-on-accent-dim lg:col-span-5">Four stages, about ten seconds. The numbers below come from a real scan of the sample shop page in the next section.</p>
@@ -238,7 +262,7 @@ export function renderHome(opts: { url?: string; jurisdictions?: Jurisdiction[];
   </ol>
 </section>
 
-<section id="sample" class="border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="sample-report-title">
+<section id="sample" class="border-b-2 border-ink px-page py-16 lg:py-24" aria-labelledby="sample-report-title">
   <div class="mb-12 grid items-end gap-4 lg:grid-cols-12 lg:gap-8">
     <h2 id="sample-report-title" class="m-0 text-headline lg:col-span-7">A real report</h2>
     <p class="m-0 max-w-[46ch] lg:col-span-5">From a scan of a made-up outdoor shop page with grey prices, pale buttons and images without alt text. Two failures were enough to breach all eight laws.</p>
@@ -255,7 +279,7 @@ export function renderHome(opts: { url?: string; jurisdictions?: Jurisdiction[];
   </div>
 </section>
 
-<section id="finds" class="border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="finds-title">
+<section id="finds" class="border-b-2 border-ink px-page py-16 lg:py-24" aria-labelledby="finds-title">
   <div class="mb-12 grid items-end gap-4 lg:grid-cols-12 lg:gap-8">
     <h2 id="finds-title" class="m-0 text-headline lg:col-span-7">What it finds</h2>
     <p class="m-0 max-w-[46ch] lg:col-span-5">Two kinds of findings. Only issues change a law verdict.</p>
@@ -264,14 +288,15 @@ export function renderHome(opts: { url?: string; jurisdictions?: Jurisdiction[];
     <div class="lg:col-span-7">
       <h3 class="m-0 mb-1 text-title">Issues</h3>
       <p class="m-0 mb-6 text-[0.9375rem]">Proven failures from axe-core. Each names the WCAG criterion and every law it breaches.</p>
-      <table class="w-full border-collapse">
-        <thead><tr class="border-y-2 border-ink"><th scope="col" class="label py-2 pr-4 text-left">Rule</th><th scope="col" class="label py-2 pr-4 text-left">What fails</th><th scope="col" class="label py-2 text-left">WCAG</th></tr></thead>
-        <tbody>
-          ${ISSUE_EXAMPLES.map(
-            (i) => `<tr class="border-b-2 border-ink align-baseline"><td class="py-3 pr-4 font-mono text-[0.875rem] text-accent-text">${i.rule}</td><td class="py-3 pr-4">${i.what}</td><td class="py-3 font-mono">${i.wcag}</td></tr>`,
-          ).join('')}
-        </tbody>
-      </table>
+      <ul class="m-0 grid list-none grid-cols-1 gap-[2px] border-2 border-ink bg-ink p-0 sm:grid-cols-2">
+        ${ISSUE_EXAMPLES.map(
+          (i) => `<li class="flex min-w-0 flex-col gap-3 bg-paper p-4 sm:last:odd:col-span-2">
+          <div class="flex min-h-16 items-center bg-white p-3" aria-hidden="true">${ISSUE_VISUALS[i.rule]}</div>
+          <p class="m-0">${i.what}</p>
+          <p class="m-0 flex justify-between font-mono text-[0.8125rem]"><span class="text-accent-text">${i.rule}</span><span>WCAG ${i.wcag}</span></p>
+        </li>`,
+        ).join('')}
+      </ul>
     </div>
     <div class="lg:col-span-5">
       <h3 class="m-0 mb-1 text-title">Alerts</h3>
@@ -283,12 +308,31 @@ export function renderHome(opts: { url?: string; jurisdictions?: Jurisdiction[];
   </div>
 </section>
 
-<section id="laws" class="border-b-2 border-ink px-6 py-16 lg:px-8 lg:py-24" aria-labelledby="laws-title">
+<section id="laws" class="border-b-2 border-ink px-page py-16 lg:py-24" aria-labelledby="laws-title">
   <div class="mb-12 grid items-end gap-4 lg:grid-cols-12 lg:gap-8">
     <h2 id="laws-title" class="m-0 text-headline lg:col-span-7">Laws covered</h2>
     <p class="m-0 max-w-[46ch] lg:col-span-5">A failure counts against a law when its WCAG success criterion is inside the version and level that law requires, minus the law's exemptions.</p>
   </div>
-  <div class="relative overflow-x-auto">
+  <div class="mb-12 grid grid-cols-1 gap-[2px] border-2 border-ink bg-ink ${LAW_COLS[versions.length] ?? LAW_COLS[3]}">
+    <div class="hidden bg-paper md:block"></div>
+    ${versions.map((v) => `<div class="bg-ink px-4 py-3 font-mono font-bold text-paper">Asks for WCAG ${v}</div>`).join('')}
+    ${(['EU', 'US', 'CA'] as Jurisdiction[])
+      .map(
+        (j) => `<div class="bg-paper px-4 py-3 text-title">${JURISDICTION_NAME[j]}</div>
+    ${versions
+      .map(
+        (v) => `<div class="flex min-h-16 flex-wrap content-center gap-2 bg-paper px-4 py-3">${byJ(j)
+          .filter((l) => `${l.wcag.version} ${l.wcag.level}` === v)
+          .map((l) => `<span class="field px-2 py-1 font-bold">${esc(l.shortName)}${l.region ? ` <span class="font-normal text-on-accent-dim">${esc(l.region)}</span>` : ''}</span>`)
+          .join('') || '<span class="font-mono text-[0.8125rem] text-ink/50">none</span>'}</div>`,
+      )
+      .join('')}`,
+      )
+      .join('')}
+  </div>
+  <details class="group border-y-2 border-ink">
+  <summary class="cursor-pointer py-4 text-title">Who must comply, standards and dates</summary>
+  <div class="relative overflow-x-auto pb-6">
   <table class="w-full min-w-[720px] border-collapse text-[0.9375rem]">
     <thead><tr class="border-b-2 border-ink"><th scope="col" class="label py-2 pr-4 text-left">Law</th><th scope="col" class="label py-2 pr-4 text-left">Who must comply</th><th scope="col" class="label py-2 pr-4 text-left">Web standard</th><th scope="col" class="label py-2 text-left">Status</th></tr></thead>
     ${JURISDICTION_CODES
@@ -310,9 +354,10 @@ export function renderHome(opts: { url?: string; jurisdictions?: Jurisdiction[];
       .join('')}
   </table>
   </div>
+  </details>
 </section>
 
-<section class="bg-ink px-6 py-16 text-paper lg:px-8 lg:py-24" aria-labelledby="run-title">
+<section class="bg-ink px-page py-16 text-paper lg:py-24" aria-labelledby="run-title">
   <h2 id="run-title" class="m-0 mb-12 text-headline">Run it anywhere</h2>
   <pre class="cmd m-0">pnpm install
 pnpm --filter @legalized/core exec playwright install chromium
