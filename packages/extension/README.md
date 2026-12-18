@@ -1,6 +1,6 @@
 # legalized browser extension
 
-Check the page you are on against EU, US and Canadian accessibility law. Works on pages behind a login, because it runs in your own browser session. Nothing is sent anywhere: axe-core runs in the tab and the report is built in the popup.
+Check the page you are on against accessibility law in the EU, US (federal, California, Colorado), Canada, UK, Australia, Norway, Switzerland and Japan. Works on pages behind a login, because it runs in your own browser session. Nothing is sent anywhere: axe-core runs in the tab and the report is built in the popup.
 
 - Verdict for each law (EAA, WAD, ADA Title II/III, Section 508, ACA, AODA, Québec SGQRI 008).
 - Each issue: what failed, how to fix, WCAG criterion, laws breached, and every failing element with **Show on page** to scroll to and outline it.

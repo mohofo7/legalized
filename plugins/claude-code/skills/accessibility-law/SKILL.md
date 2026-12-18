@@ -5,7 +5,7 @@ description: Use when building or changing web UI, before shipping a page, or wh
 
 # Accessibility law check
 
-The `legalized` MCP server scans pages with axe-core and maps every failure to WCAG 2.2 and to the laws it breaches in the EU, US and Canada.
+The `legalized` MCP server scans pages with axe-core and maps every failure to WCAG 2.2 and to the laws it breaches in the EU, US (federal, California, Colorado), Canada, UK, Australia, Norway, Switzerland and Japan.
 
 ## When you change UI
 
