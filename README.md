@@ -1,6 +1,6 @@
 # legalized
 
-Scan a website for accessibility failures and see which laws they breach in the EU, US and Canada. Every failure says what is wrong, where, and how to fix it.
+Scan a website for accessibility failures and see which laws they breach in the EU, US (federal, California, Colorado), Canada, UK, Australia, Norway, Switzerland and Japan. Every failure says what is wrong, where, and how to fix it.
 
 Two kinds of findings:
 
@@ -35,7 +35,7 @@ ISSUES
        - .footer__tagline
 ```
 
-CLI options: `-j eu,us,ca` to limit jurisdictions, `--json` for the full report, `-o report.json` to save it. Exit code is 1 when any law is breached, so it works as a CI gate.
+CLI options: `-j eu,us,ca,uk,au,no,ch,jp` to limit jurisdictions, `--json` for the full report, `-o report.json` to save it. Exit code is 1 when any law is breached, so it works as a CI gate.
 
 ## Laws covered
 
@@ -49,10 +49,20 @@ CLI options: `-j eu,us,ca` to limit jurisdictions, `--json` for the full report,
 | Accessible Canada Act | Canada | Federal public sector, federally regulated private orgs 100+ staff | CAN/ASC-EN 301 549:2024 → WCAG 2.1 AA |
 | AODA | Ontario | Public sector, orgs with 50+ staff | WCAG 2.0 AA, minus 1.2.4 and 1.2.5 |
 | SGQRI 008 3.0 | Québec | Public bodies | WCAG 2.1 AA minus 1.2.4/1.2.5, plus some 2.2 and AAA criteria |
+| Unruh Civil Rights Act | California | Businesses serving Californians ($4,000 per violation) | WCAG 2.1 AA (via ADA) |
+| Gov. Code § 11546.7 (AB 434) | California | State agencies | WCAG 2.0 AA or later |
+| HB21-1110 | Colorado | State agencies and local governments ($3,500 per violation) | WCAG 2.1 AA (OIT rules) |
+| PSBAR 2018 | UK | Public sector bodies | WCAG 2.2 AA |
+| Equality Act 2010 | UK | Service providers, incl. private businesses | WCAG 2.2 AA (benchmark) |
+| Disability Discrimination Act 1992 | Australia | Anyone providing goods or services | WCAG 2.2 AA (AHRC guidelines 2025) |
+| Universal design of ICT regulation | Norway | Public sector | WCAG 2.1 AA minus 1.2.3/1.2.4/1.2.5 |
+| Universal design of ICT regulation | Norway | Private businesses serving the public | WCAG 2.0 AA minus 1.2.3/1.2.4/1.2.5 |
+| BehiG / eCH-0059 v3 | Switzerland | Federal administration | WCAG 2.1 AA |
+| JIS X 8341-3:2016 | Japan | Public bodies (MIC guidelines) | WCAG 2.0 AA |
 
 Each law's source, dates and notes live in [`packages/core/src/laws.ts`](packages/core/src/laws.ts). Legal facts were checked in December 2026.
 
-A failure maps to a law when its WCAG criterion is inside that law's conformance target (version and level, minus exemptions, plus additions). WCAG 2.2-only criteria such as 2.5.8 Target Size are reported but only count against laws that require them today (Québec); EN 301 549 V4.1.1 will bring WCAG 2.2 AA to the EU once it is cited in the Official Journal.
+A failure maps to a law when its WCAG criterion is inside that law's conformance target (version and level, minus exemptions, plus additions). WCAG 2.2-only criteria such as 2.5.8 Target Size are reported but only count against laws that require them today (Québec, UK, Australia); EN 301 549 V4.1.1 will bring WCAG 2.2 AA to the EU once it is cited in the Official Journal.
 
 ## Packages
 

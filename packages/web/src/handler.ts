@@ -1,4 +1,4 @@
-import { scan, ScanBlockedError, type Jurisdiction, type Report } from '@legalized/core';
+import { JURISDICTION_CODES, scan, ScanBlockedError, type Jurisdiction, type Report } from '@legalized/core';
 import { getBrowser } from './browser.js';
 import { renderHome, renderReport } from './render.js';
 
@@ -23,8 +23,8 @@ export function parseQuery(params: URLSearchParams): Parsed {
   if (!/^https?:$/.test(u.protocol)) throw new Error('Only http and https addresses can be scanned.');
   if (!u.hostname.includes('.') && !u.hostname.startsWith('[')) throw new Error(`“${raw}” is not a public website address.`);
   const js = params.getAll('j').map((j) => j.toUpperCase());
-  const jurisdictions = js.length ? (js.filter((j) => ['EU', 'US', 'CA'].includes(j)) as Jurisdiction[]) : undefined;
-  if (jurisdictions && !jurisdictions.length) throw new Error('Choose at least one of EU, US or Canada.');
+  const jurisdictions = js.length ? ((js.filter((j) => (JURISDICTION_CODES as string[]).includes(j)) as Jurisdiction[])) : undefined;
+  if (jurisdictions && !jurisdictions.length) throw new Error('Choose at least one jurisdiction.');
   return { url: u.href, jurisdictions };
 }
 

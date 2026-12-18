@@ -14,7 +14,7 @@ delegated: a small Node server (no framework) that calls `@legalized/core` and s
 
 ## Users
 
-- Website owners, developers and agencies who need to know whether a site meets the accessibility law that applies to them in the EU, US or Canada, and what to fix. *(inferred)*
+- Website owners, developers and agencies who need to know whether a site meets the accessibility law that applies to them in the EU, US (incl. California and Colorado), Canada, UK, Australia, Norway, Switzerland or Japan, and what to fix. *(inferred)*
 - Compliance, legal and procurement people who receive the report and need a plain verdict per law. *(inferred)*
 
 ## Product Purpose
@@ -23,7 +23,7 @@ Enter a website address, get a visual report that says which accessibility laws 
 
 ## Positioning
 
-Most scanners report WCAG rule failures. legalized maps every failure to the specific laws it breaches (EAA, WAD, ADA Title II/III, Section 508, ACA, AODA, Québec SGQRI 008), with each law's own WCAG version, level, exemptions and dates.
+Most scanners report WCAG rule failures. legalized maps every failure to the specific laws it breaches (EAA, WAD, ADA Title II/III, Section 508, California and Colorado state laws, ACA, AODA, Québec SGQRI 008, UK PSBAR and Equality Act, Australia DDA, Norway, Switzerland BehiG, Japan JIS X 8341-3), with each law's own WCAG version, level, exemptions and dates.
 
 ## Operating Context
 
