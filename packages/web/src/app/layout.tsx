@@ -20,7 +20,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           Skip to main content
         </a>
         <header className="sticky top-0 z-10 flex items-center justify-between border-b-2 border-ink bg-paper px-page py-4">
-          <a className="text-xl font-black tracking-tight no-underline" href="/" aria-label="legalized, home">
+          <a className="inline-flex items-center gap-3 text-xl font-black tracking-tight no-underline" href="/" aria-label="legalized, home">
+            <img src="/favicon.svg" alt="" width={32} height={32} />
             legalized
           </a>
           <nav aria-label="Site" className="flex gap-6 text-[0.9375rem] font-semibold">
