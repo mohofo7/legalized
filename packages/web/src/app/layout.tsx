@@ -27,6 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <nav aria-label="Site" className="flex gap-6 text-[0.9375rem] font-semibold">
             <a className="hidden no-underline hover:underline sm:inline" href="/#finds">What it finds</a>
             <a className="no-underline hover:underline" href="/#laws">Laws covered</a>
+            <a className="hidden no-underline hover:underline sm:inline" href="/#plugins">Plugins</a>
             <a className="no-underline hover:underline" href="https://github.com/mohofo7/legalized">Source code</a>
           </nav>
         </header>

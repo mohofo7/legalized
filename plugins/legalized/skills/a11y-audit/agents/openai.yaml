@@ -1,0 +1,4 @@
+interface:
+  display_name: "Accessibility Audit"
+  short_description: "Audit a site and write a prioritized fix plan"
+  default_prompt: "Use $legalized:a11y-audit to audit my site against accessibility law and write a fix plan."

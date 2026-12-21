@@ -1,0 +1,4 @@
+interface:
+  display_name: "Accessibility Law Check"
+  short_description: "Scan UI you change and fix what breaches the law"
+  default_prompt: "Use $legalized:accessibility-law to scan the pages I changed and fix any accessibility law breaches."

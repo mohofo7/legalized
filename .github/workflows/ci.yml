@@ -13,6 +13,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - run: node plugins/check.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @legalized/core exec playwright install --with-deps chromium
       - run: pnpm build

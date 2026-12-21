@@ -1,0 +1,20 @@
+{
+  "name": "legalized",
+  "interface": {
+    "displayName": "Legalized"
+  },
+  "plugins": [
+    {
+      "name": "legalized",
+      "source": {
+        "source": "local",
+        "path": "./plugins/legalized"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

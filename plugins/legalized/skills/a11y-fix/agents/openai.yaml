@@ -1,0 +1,4 @@
+interface:
+  display_name: "Fix Accessibility Issues"
+  short_description: "Fix failures in source and rescan"
+  default_prompt: "Use $legalized:a11y-fix to fix the accessibility failures on my running dev server."

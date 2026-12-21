@@ -1,0 +1,4 @@
+interface:
+  display_name: "Accessibility Code Review"
+  short_description: "Review a diff for barriers scans miss"
+  default_prompt: "Use $legalized:a11y-review to review my current diff for accessibility."
