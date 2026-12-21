@@ -7,18 +7,26 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # npm Trusted Publishing: npm swaps the GitHub OIDC token for a short-lived publish token. No NPM_TOKEN secret.
       id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
           registry-url: https://registry.npmjs.org
+      # Trusted Publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@latest
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      # Publishes @legalized/core, @legalized/cli and @legalized/mcp. Needs an NPM_TOKEN secret with access to the @legalized scope.
-      - run: pnpm -r --filter "./packages/{core,cli,mcp}" publish --access public --no-git-checks --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # pnpm pack turns workspace:* into real versions; npm publish does the OIDC exchange. Core first: cli and mcp depend on it.
+      # Each package needs a trusted publisher on npmjs.com (repo mohofo7/legalized, workflow release.yml).
+      - name: Publish @legalized/core, @legalized/cli, @legalized/mcp
+        run: |
+          mkdir -p "$RUNNER_TEMP/pkgs"
+          for p in core cli mcp; do
+            tarball=$(pnpm --dir "packages/$p" pack --pack-destination "$RUNNER_TEMP/pkgs" | tail -n 1)
+            npm publish "$tarball" --access public
+          done
