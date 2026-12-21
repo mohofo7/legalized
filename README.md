@@ -64,13 +64,39 @@ Each law's source, dates and notes live in [`packages/core/src/laws.ts`](package
 
 A failure maps to a law when its WCAG criterion is inside that law's conformance target (version and level, minus exemptions, plus additions). WCAG 2.2-only criteria such as 2.5.8 Target Size are reported but only count against laws that require them today (Québec, UK, Australia); EN 301 549 V4.1.1 will bring WCAG 2.2 AA to the EU once it is cited in the Official Journal.
 
+## Plugins for coding agents
+
+One plugin for **Claude Code** and **OpenAI Codex** gives the agent the scanner (as an MCP server), seven skills and three helper agents, so it checks, fixes and documents accessibility while it writes code.
+
+```sh
+# Claude Code
+/plugin marketplace add mohofo7/legalized
+/plugin install legalized@legalized
+
+# OpenAI Codex
+codex plugin marketplace add mohofo7/legalized
+codex plugin add legalized@legalized
+```
+
+| Skill | What it does |
+|---|---|
+| `accessibility-law` | Scans UI the agent changes, fixes law breaches, rescans |
+| `a11y-audit` | Audits a site's key pages into one prioritized fix plan |
+| `a11y-fix` | Fixes failures at the source and proves it with a rescan |
+| `a11y-review` | Reviews a diff for what scans miss: keyboard, focus, ARIA, forms, motion |
+| `a11y-ci` | Adds a `legalized scan` gate to CI |
+| `a11y-statement` | Drafts an accessibility statement (WAD, EAA, PSBAR, ACA, AODA) from scan results |
+| `a11y-laws` | Says which laws apply, what they require and by when |
+
+Helper agents: `a11y-auditor` and `a11y-reviewer` (read-only), `a11y-fixer`. In Claude Code each skill is also a command (`/legalized:a11y-audit https://example.com`); in Codex call it with `$legalized:a11y-audit`. Codex setup for the helper agents, and guides for Cursor, VS Code, Windsurf and other MCP clients, are in [`plugins/`](plugins).
+
 ## Packages
 
 - [`@legalized/core`](packages/core): the engine. `scan({ url })` or `scan({ html })` returns a `Report`; `buildReport(axeResults)` works without a browser; `runAxe(page)` runs on any open Playwright page. `scan({ pageView: true })` adds a screenshot with element positions, headings, landmarks and focus order. Laws and WCAG data are exported for reuse.
 - [`@legalized/cli`](packages/cli): the `legalized` command.
 - [`packages/web`](packages/web): the report website, a Next.js (React) app on Vercel. `pnpm --filter @legalized/web dev` runs it locally.
 - [`packages/extension`](packages/extension): Chrome/Edge/Firefox extension that checks the open tab, including pages behind a login.
-- [`@legalized/mcp`](packages/mcp): MCP server for coding agents. The Claude Code and Codex plugin (skills for audits, fixes, code review, CI and accessibility statements, plus subagents) and install guides for Cursor, VS Code and others are in [`plugins/`](plugins).
+- [`@legalized/mcp`](packages/mcp): MCP server for coding agents, used by the [plugins](#plugins-for-coding-agents).
 
 ## Development
 

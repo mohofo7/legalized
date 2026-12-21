@@ -27,6 +27,22 @@ const USES = [
   { title: 'Behind a login', body: 'The browser extension checks the open tab, and the MCP server hands reports to coding agents.' },
 ];
 
+// The Claude Code and Codex plugin (plugins/legalized in the repo).
+const PLUGIN_SKILLS = [
+  { name: 'accessibility-law', body: 'Scans UI the agent changes, fixes what breaches a law and rescans. Runs on its own when it edits UI.' },
+  { name: 'a11y-audit', body: 'Audits a site’s key pages and writes one report with a fix plan, ordered by impact.' },
+  { name: 'a11y-fix', body: 'Finds each failing element in the source, fixes it at the root and proves it with a rescan.' },
+  { name: 'a11y-review', body: 'Reviews a diff for what scans miss: keyboard, focus, ARIA patterns, forms, motion.' },
+  { name: 'a11y-ci', body: 'Adds a legalized scan to CI, so a build fails when a law is breached.' },
+  { name: 'a11y-statement', body: 'Drafts an accessibility statement for WAD, EAA, PSBAR, ACA or AODA from real scan results.' },
+  { name: 'a11y-laws', body: 'Answers which laws apply to a product, what they require and by when.' },
+];
+const PLUGIN_AGENTS = [
+  { name: 'a11y-auditor', body: 'Scans a batch of pages. Read-only.' },
+  { name: 'a11y-fixer', body: 'Works through failures and rescans.' },
+  { name: 'a11y-reviewer', body: 'Reviews code. Read-only.' },
+];
+
 // Grid columns for the law matrix, by how many WCAG versions the laws ask for (literal for Tailwind).
 const LAW_COLS = ['', 'md:grid-cols-[10rem_1fr]', 'md:grid-cols-[10rem_1fr_1fr]', 'md:grid-cols-[10rem_1fr_1fr_1fr]'];
 
@@ -371,6 +387,66 @@ export function Home({ url, jurisdictions, error }: { url?: string; jurisdiction
         </details>
       </section>
 
+      <section id="plugins" className="border-b-2 border-ink px-page py-16 lg:py-24" aria-labelledby="plugins-title">
+        <SectionHead id="plugins-title" title="Plugins for coding agents">
+          One plugin for Claude Code and OpenAI Codex. It gives the agent the scanner as an MCP server, seven skills and three helper agents, so it
+          can check, fix and document accessibility while it writes the code.
+        </SectionHead>
+        <div className="mb-12 grid grid-cols-1 gap-[2px] border-2 border-ink bg-ink lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-4 bg-paper p-6">
+            <h3 className="m-0 text-title">Claude Code</h3>
+            <pre className="cmd m-0">{`/plugin marketplace add mohofo7/legalized
+/plugin install legalized@legalized`}</pre>
+            <p className="m-0 text-[0.9375rem]">
+              Each skill is a command: <code className="font-mono">/legalized:a11y-audit https://example.com</code>
+            </p>
+          </div>
+          <div className="flex min-w-0 flex-col gap-4 bg-paper p-6">
+            <h3 className="m-0 text-title">OpenAI Codex</h3>
+            <pre className="cmd m-0">{`codex plugin marketplace add mohofo7/legalized
+codex plugin add legalized@legalized`}</pre>
+            <p className="m-0 text-[0.9375rem]">
+              Call a skill with <code className="font-mono">$legalized:a11y-audit</code>, or just ask. The helper agents are copied in{' '}
+              <a href="https://github.com/mohofo7/legalized/tree/main/plugins#openai-codex" className="font-bold">
+                one step<span className="sr-only"> (Codex setup guide)</span>
+              </a>
+              .
+            </p>
+          </div>
+        </div>
+        <div className="grid gap-12 lg:grid-cols-12 lg:gap-8">
+          <div className="lg:col-span-8">
+            <h3 className="m-0 mb-6 text-title">Skills</h3>
+            <ul className="m-0 grid list-none grid-cols-1 gap-[2px] border-2 border-ink bg-ink p-0 sm:grid-cols-2">
+              {PLUGIN_SKILLS.map((k) => (
+                <li key={k.name} className="flex min-w-0 flex-col gap-2 bg-paper p-4 sm:last:odd:col-span-2">
+                  <span className="font-mono text-[0.875rem] font-bold text-accent-text">{k.name}</span>
+                  <p className="m-0 text-[0.9375rem]">{k.body}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="lg:col-span-4">
+            <h3 className="m-0 mb-6 text-title">Helper agents</h3>
+            <ul className="m-0 list-none border-t-2 border-ink p-0">
+              {PLUGIN_AGENTS.map((a) => (
+                <li key={a.name} className="flex flex-col gap-1 border-b-2 border-ink py-3 text-[0.9375rem]">
+                  <span className="font-mono text-[0.875rem] font-bold">{a.name}</span>
+                  {a.body}
+                </li>
+              ))}
+            </ul>
+            <p className="m-0 mt-6 text-[0.9375rem]">
+              Cursor, VS Code, Windsurf and other MCP clients use the same server:{' '}
+              <a href="https://github.com/mohofo7/legalized/tree/main/plugins" className="font-bold">
+                setup guides
+              </a>
+              .
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section className="bg-ink px-page py-16 text-paper lg:py-24" aria-labelledby="run-title">
         <h2 id="run-title" className="m-0 mb-12 text-headline">
           Run it anywhere
@@ -380,7 +456,7 @@ pnpm --filter @legalized/core exec playwright install chromium
 pnpm build
 node packages/cli/dist/index.js scan example.com -j eu,us`}</pre>
         <p className="m-0 mt-8 max-w-[70ch] text-sm text-ink-dim">
-          Also as a browser extension for pages behind a login, and an MCP server for Claude Code, Cursor, VS Code and Codex. Add{' '}
+          Also as a browser extension for pages behind a login, and as the agent plugins above. Add{' '}
           <code className="font-mono">--json</code> for the full report.
         </p>
       </section>
