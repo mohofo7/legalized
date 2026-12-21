@@ -1,12 +1,21 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
+import { Analytics } from '@vercel/analytics/next';
 import { DISCLAIMER } from '@legalized/core';
 import './globals.css';
 
+const title = 'legalized · Accessibility law checker';
+const description =
+  'Scan a website and see which accessibility laws in the EU, US, Canada, UK, Australia, Norway, Switzerland and Japan it breaches, what failed, and how to fix it.';
+
 export const metadata: Metadata = {
-  title: 'legalized · Accessibility law checker',
-  description:
-    'Scan a website and see which accessibility laws in the EU, US, Canada, UK, Australia, Norway, Switzerland and Japan it breaches, what failed, and how to fix it.',
+  metadataBase: new URL('https://legalized-web.vercel.app'),
+  title,
+  description,
+  keywords: ['accessibility checker', 'WCAG', 'European Accessibility Act', 'ADA', 'Section 508', 'AODA', 'EN 301 549', 'a11y audit'],
+  alternates: { canonical: '/' },
+  openGraph: { type: 'website', siteName: 'legalized', title, description, url: '/' },
+  twitter: { card: 'summary_large_image', title, description },
   icons: { icon: { url: '/favicon.svg', type: 'image/svg+xml' } },
 };
 
@@ -44,6 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
           <p className="m-0 font-bold">legalized is open source under the MIT license.</p>
         </footer>
+        <Analytics />
       </body>
     </html>
   );

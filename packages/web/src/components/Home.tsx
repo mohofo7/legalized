@@ -74,7 +74,7 @@ const USE_VISUALS = [
 // One tiny broken example per issue rule, for the "What it finds" cards.
 const ISSUE_VISUALS: Record<string, React.ReactNode> = {
   'color-contrast': (
-    <span className="flex items-center gap-3"><span className="text-3xl font-bold text-[#c8c8c8]">Aa</span><span className="font-mono text-[0.75rem]">1.6 : 1</span><span className="text-3xl font-bold text-ink">Aa</span><span className="font-mono text-[0.75rem]">18 : 1</span></span>
+    <span className="flex items-center gap-3"><svg width="40" height="36" viewBox="0 0 40 36" aria-hidden="true" className="font-sans font-bold"><text x="0" y="28" fontSize="30" fill="#c8c8c8">Aa</text></svg><span className="font-mono text-[0.75rem]">1.6 : 1</span><span className="text-3xl font-bold text-ink">Aa</span><span className="font-mono text-[0.75rem]">18 : 1</span></span>
   ),
   'image-alt': (
     <span className="flex items-center gap-3"><span className="block h-10 w-16 bg-on-accent-dim" /><span className="font-mono text-[0.75rem]">&lt;img src=&quot;boot.jpg&quot;&gt;<br /><span className="text-accent-text">alt = ?</span></span></span>
@@ -329,7 +329,7 @@ export function Home({ url, jurisdictions, error }: { url?: string; jurisdiction
                         </span>
                       ))
                     ) : (
-                      <span className="font-mono text-[0.8125rem] text-ink/50">none</span>
+                      <span className="font-mono text-[0.8125rem] text-ink/70">none</span>
                     )}
                   </div>
                 );
