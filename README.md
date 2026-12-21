@@ -109,4 +109,4 @@ Set `LEGALIZED_CHROMIUM=/path/to/chrome` to use a specific Chromium binary. The 
 
 ## License
 
-MIT
+[MIT](LICENSE). The bundled Archivo and JetBrains Mono fonts are under the SIL Open Font License 1.1 (texts in `packages/web/src/theme/fonts`). axe-core, which the scanner uses and the extension bundles, is under MPL 2.0.
