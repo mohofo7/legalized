@@ -4,8 +4,6 @@ All agents use the same MCP server, [`@legalized/mcp`](../packages/mcp), which n
 
 Tools: `scan_url`, `scan_html`, `list_laws`, `explain_criterion`.
 
-> Until `@legalized/mcp` is published to npm, replace `npx -y @legalized/mcp` below with `node /path/to/legalized/packages/mcp/dist/index.js` after `pnpm install && pnpm build`.
-
 ## Claude Code
 
 ```sh
