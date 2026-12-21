@@ -1,0 +1,11 @@
+{
+  "name": "legalized",
+  "version": "0.2.0",
+  "description": "Accessibility law toolkit: scan pages, audit sites, fix and review UI, gate CI and draft accessibility statements against EU, US, Canadian, UK, Australian, Norwegian, Swiss and Japanese law.",
+  "author": { "name": "mohofo7" },
+  "homepage": "https://github.com/mohofo7/legalized",
+  "repository": "https://github.com/mohofo7/legalized",
+  "license": "MIT",
+  "icon": "./assets/icon.png",
+  "keywords": ["accessibility", "a11y", "wcag", "ada", "eaa", "section-508", "aoda", "compliance"]
+}

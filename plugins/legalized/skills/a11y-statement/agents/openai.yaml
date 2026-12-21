@@ -1,0 +1,4 @@
+interface:
+  display_name: "Accessibility Statement"
+  short_description: "Draft a statement from scan results"
+  default_prompt: "Use $legalized:a11y-statement to draft an accessibility statement for my site."

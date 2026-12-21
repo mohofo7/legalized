@@ -9,8 +9,8 @@
   "plugins": [
     {
       "name": "legalized",
-      "source": "./plugins/claude-code",
-      "description": "Check web pages against EU, US and Canadian accessibility law (EAA, ADA, Section 508, ACA, AODA, Québec) and fix what fails."
+      "source": "./plugins/legalized",
+      "description": "Scan, audit, fix and review web UI against EU, US, Canadian and other accessibility law, gate CI, and draft accessibility statements."
     }
   ]
 }

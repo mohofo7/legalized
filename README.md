@@ -70,7 +70,7 @@ A failure maps to a law when its WCAG criterion is inside that law's conformance
 - [`@legalized/cli`](packages/cli): the `legalized` command.
 - [`packages/web`](packages/web): the report website, a Next.js (React) app on Vercel. `pnpm --filter @legalized/web dev` runs it locally.
 - [`packages/extension`](packages/extension): Chrome/Edge/Firefox extension that checks the open tab, including pages behind a login.
-- [`@legalized/mcp`](packages/mcp): MCP server for coding agents. Install guides for Claude Code, Cursor, VS Code, Codex and others in [`plugins/`](plugins).
+- [`@legalized/mcp`](packages/mcp): MCP server for coding agents. The Claude Code and Codex plugin (skills for audits, fixes, code review, CI and accessibility statements, plus subagents) and install guides for Cursor, VS Code and others are in [`plugins/`](plugins).
 
 ## Development
 

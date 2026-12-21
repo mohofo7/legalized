@@ -1,0 +1,4 @@
+interface:
+  display_name: "Accessibility CI Gate"
+  short_description: "Add a legalized scan to CI"
+  default_prompt: "Use $legalized:a11y-ci to add an accessibility law check to my CI."

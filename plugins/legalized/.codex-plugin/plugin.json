@@ -1,0 +1,36 @@
+{
+  "name": "legalized",
+  "version": "0.2.0",
+  "description": "Accessibility law toolkit: scan pages, audit sites, fix and review UI, gate CI and draft accessibility statements against EU, US, Canadian, UK, Australian, Norwegian, Swiss and Japanese law.",
+  "author": { "name": "mohofo7", "url": "https://github.com/mohofo7" },
+  "homepage": "https://github.com/mohofo7/legalized",
+  "repository": "https://github.com/mohofo7/legalized",
+  "license": "MIT",
+  "keywords": ["accessibility", "a11y", "wcag", "ada", "eaa", "section-508", "aoda", "compliance"],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Legalized",
+    "shortDescription": "Check UI against accessibility law and fix it",
+    "longDescription": "Scan pages with axe-core and see which accessibility laws each failure breaches in the EU (EAA, WAD), US (ADA, Section 508, California, Colorado), Canada (ACA, AODA, Québec), UK, Australia, Norway, Switzerland and Japan. Audit whole sites, fix failures in your code, review diffs, add a CI gate and draft accessibility statements. Automated checks find only part of all barriers and are not legal advice. Needs Node 20+ and a Chromium (npx playwright install chromium).",
+    "developerName": "mohofo7",
+    "category": "Developer Tools",
+    "websiteURL": "https://github.com/mohofo7/legalized",
+    "capabilities": [
+      "Scan a URL or HTML for WCAG 2.2 failures mapped to the laws they breach.",
+      "Audit several pages of a site into one prioritized report.",
+      "Fix failures in source code and rescan until none remain.",
+      "Review a diff for accessibility problems automated scans miss.",
+      "Add a legalized scan as a CI gate.",
+      "Draft an accessibility statement from scan results."
+    ],
+    "defaultPrompt": [
+      "Use $legalized:a11y-audit to audit my site against EU and US accessibility law.",
+      "Use $legalized:a11y-fix to fix the accessibility failures on http://localhost:3000.",
+      "Use $legalized:a11y-review to review my current diff for accessibility."
+    ],
+    "brandColor": "#0B6B3A",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

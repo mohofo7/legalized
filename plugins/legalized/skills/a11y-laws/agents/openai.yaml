@@ -1,0 +1,4 @@
+interface:
+  display_name: "Accessibility Law Questions"
+  short_description: "Which laws apply and what they require"
+  default_prompt: "Use $legalized:a11y-laws to tell me which accessibility laws apply to my product."
