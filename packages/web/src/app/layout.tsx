@@ -34,7 +34,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
         </main>
         <footer className="field flex flex-col gap-2 px-page py-6 text-[0.9375rem] lg:flex-row lg:justify-between lg:gap-8">
-          <p className="m-0 max-w-[80ch]">{DISCLAIMER}</p>
+          <div className="flex max-w-[80ch] flex-col gap-2">
+            <p className="m-0 font-bold">
+              legalized is a helper tool, not a legal reference. Its summaries of laws can be incomplete or out of date. Check the official text of
+              each law, and ask a lawyer for legal advice.
+            </p>
+            <p className="m-0">{DISCLAIMER}</p>
+          </div>
           <p className="m-0 font-bold">legalized is open source under the MIT license.</p>
         </footer>
       </body>
