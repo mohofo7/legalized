@@ -22,6 +22,8 @@ export interface FailingElement {
   contrast?: { ratio: number; required: number; foreground: string; background: string };
   /** Position in the page (document CSS px), when the scan captured a page view. */
   box?: Box;
+  /** In a whole-site report: the pages this same element appears on. */
+  pages?: string[];
 }
 
 export interface Issue {
@@ -66,6 +68,22 @@ export interface LawResult extends LawRef {
   issueCount: number;
 }
 
+export interface SitePage {
+  url: string;
+  title: string;
+  /** Issues on this page that breach a law. */
+  legalIssues: number;
+  alerts: number;
+}
+
+export interface SiteInfo {
+  pages: SitePage[];
+  /** Pages that were tried but not tested, and why. Not a pass. */
+  skipped: { url: string; reason: string }[];
+  /** Distinct pages discovered on the site, including those over the page limit. */
+  found: number;
+}
+
 export interface Report {
   url: string;
   title: string;
@@ -76,6 +94,7 @@ export interface Report {
     failingElements: number;
     /** Items a person must check by hand. */
     alerts: number;
+    /** Checks passed. In a whole-site report, the total over all pages. */
     passes: number;
     byImpact: Record<'critical' | 'serious' | 'moderate' | 'minor', number>;
     lawsFailed: number;
@@ -86,6 +105,10 @@ export interface Report {
   alerts: Alert[];
   /** Present when the scan was asked for a page view (screenshot plus structure). */
   page?: PageView;
+  /** Link targets on the page, when the scan was asked for links. */
+  links?: string[];
+  /** Present in a whole-site report. */
+  site?: SiteInfo;
   disclaimer: string;
 }
 
@@ -145,27 +168,18 @@ function heuristicAlert(a: RawAlert, laws: Law[]): Alert | null {
   };
 }
 
-const byImpact = (a: Issue, b: Issue) =>
+export const byImpact = (a: Issue, b: Issue) =>
   (IMPACT_ORDER[a.impact ?? ''] ?? 4) - (IMPACT_ORDER[b.impact ?? ''] ?? 4) || b.elements.length - a.elements.length;
+
+export const byLawsThenImpact = (a: Issue, b: Issue) => Number(b.laws.length > 0) - Number(a.laws.length > 0) || byImpact(a, b);
 
 export interface ReportOptions {
   /** Limit to these jurisdictions. Default: all. */
   jurisdictions?: Jurisdiction[];
 }
 
-/** Turn raw axe results into a legal-compliance report. Pure: no browser needed. */
-export function buildReport(
-  axe: AxeResults,
-  meta: { title?: string; /** From collectAlerts() run in the page. */ alerts?: RawAlert[]; page?: PageView } = {},
-  opts: ReportOptions = {},
-): Report {
-  const laws = opts.jurisdictions ? LAWS.filter((l) => opts.jurisdictions!.includes(l.jurisdiction)) : LAWS;
-  const violations = axe.violations.map((r) => toIssue(r, laws)).sort(byImpact);
-  const alerts: Alert[] = [
-    ...axe.incomplete.map((r): Alert => ({ ...toIssue(r, laws), verify: AXE_VERIFY[r.id] ?? `Check by hand: ${r.help}.`, source: 'axe' })),
-    ...(meta.alerts ?? []).map((a) => heuristicAlert(a, laws)).filter((a): a is Alert => a !== null),
-  ].sort((a, b) => Number(b.laws.length > 0) - Number(a.laws.length > 0) || byImpact(a, b));
-
+/** Law verdicts and totals for a set of findings: one page's, or a whole site's merged ones. */
+export function verdicts(laws: Law[], violations: Issue[], alerts: Alert[], passes: number): Pick<Report, 'summary' | 'laws'> {
   const lawResults: LawResult[] = laws.map((l) => {
     const issues = violations.filter((v) => v.laws.some((x) => x.id === l.id));
     const failing = [...new Set(issues.flatMap((i) => i.wcag.filter((sc) => lawCovers(l, sc)).map((sc) => sc.id)))].sort(
@@ -191,19 +205,37 @@ export function buildReport(
   for (const v of violations) if (v.impact) impacts[v.impact]++;
 
   return {
-    url: axe.url,
-    title: meta.title ?? '',
-    scannedAt: axe.timestamp,
-    engine: { name: 'axe-core', version: axe.testEngine.version },
     summary: {
       violations: violations.length,
       failingElements: violations.reduce((n, v) => n + v.elements.length, 0),
       alerts: alerts.length,
-      passes: axe.passes.length,
+      passes,
       byImpact: impacts,
       lawsFailed: lawResults.filter((l) => l.status === 'fail').length,
     },
     laws: lawResults,
+  };
+}
+
+/** Turn raw axe results into a legal-compliance report. Pure: no browser needed. */
+export function buildReport(
+  axe: AxeResults,
+  meta: { title?: string; /** From collectAlerts() run in the page. */ alerts?: RawAlert[]; page?: PageView } = {},
+  opts: ReportOptions = {},
+): Report {
+  const laws = opts.jurisdictions ? LAWS.filter((l) => opts.jurisdictions!.includes(l.jurisdiction)) : LAWS;
+  const violations = axe.violations.map((r) => toIssue(r, laws)).sort(byImpact);
+  const alerts: Alert[] = [
+    ...axe.incomplete.map((r): Alert => ({ ...toIssue(r, laws), verify: AXE_VERIFY[r.id] ?? `Check by hand: ${r.help}.`, source: 'axe' })),
+    ...(meta.alerts ?? []).map((a) => heuristicAlert(a, laws)).filter((a): a is Alert => a !== null),
+  ].sort(byLawsThenImpact);
+
+  return {
+    url: axe.url,
+    title: meta.title ?? '',
+    scannedAt: axe.timestamp,
+    engine: { name: 'axe-core', version: axe.testEngine.version },
+    ...verdicts(laws, violations, alerts, axe.passes.length),
     violations,
     alerts,
     ...(meta.page && { page: meta.page }),

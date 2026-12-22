@@ -1,4 +1,6 @@
-export { scan, runAxe, AXE_TAGS, type ScanOptions } from './scan.js';
+export { scan, scanSite, runAxe, AXE_TAGS, type ScanOptions, type SiteScanOptions } from './scan.js';
+export { crawlSite, mergeReports, DEFAULT_MAX_PAGES, type CrawlOptions, type CrawlProgress, type SiteReport } from './site.js';
+export { sitemapUrls } from './sitemap.js';
 export {
   buildReport,
   DISCLAIMER,
@@ -6,6 +8,8 @@ export {
   type Issue,
   type Alert,
   type PageView,
+  type SiteInfo,
+  type SitePage,
   type LawResult,
   type LawRef,
   type FailingElement,
@@ -15,7 +19,7 @@ export { LAWS, JURISDICTIONS, JURISDICTION_CODES, lawCovers, lawsForCriterion, t
 export { WCAG, inConformanceTarget, scFromAxeTag, type SuccessCriterion, type WcagLevel, type WcagVersion } from './wcag.js';
 export { FIXES } from './fixes.js';
 export { isPrivateAddress, hostIsPrivate } from './network.js';
-export { toMarkdown, type MarkdownOptions } from './markdown.js';
+export { toMarkdown, onPages, type MarkdownOptions } from './markdown.js';
 export { collectAlerts, mapPage, type RawAlert, type PageMap, type Box } from './page.js';
 export { ALERT_RULES, AXE_VERIFY, type AlertRule } from './alerts.js';
 export { ScanBlockedError, detectBlock } from './blocked.js';

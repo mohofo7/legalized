@@ -7,6 +7,7 @@ MCP server that lets coding agents scan web pages for accessibility failures and
 ## Tools
 
 - `scan_url`: scan a web page, including `localhost` while you develop.
+- `scan_site`: find a site's pages, scan them (25 by default, `max_pages` up to 200) and get one merged report where a shared element counts once.
 - `scan_html`: scan an HTML snippet or page.
 - `list_laws`: each law, who must comply, the standard it requires, exemptions, key dates and its source.
 - `explain_criterion`: a WCAG criterion such as `1.4.3`, its level and the laws that require it.

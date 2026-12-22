@@ -1,4 +1,5 @@
 'use client';
+import { DEFAULT_MAX_PAGES } from '@legalized/core/site';
 import { useEffect, useState } from 'react';
 
 export interface ScanFormProps {
@@ -8,12 +9,14 @@ export interface ScanFormProps {
   /** Codes to pre-check; all when absent. */
   checked?: string[];
   error?: string;
+  /** Pre-select a whole-site scan. */
+  site?: boolean;
   /** Prefix for ids when the form appears twice on a page. */
   idPrefix?: string;
 }
 
 /** Plain GET form to /report: works without JS. With JS it blocks double submits and says what is happening. */
-export function ScanForm({ options, url, checked, error, idPrefix = '' }: ScanFormProps) {
+export function ScanForm({ options, url, checked, error, site = false, idPrefix = '' }: ScanFormProps) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const id = (s: string) => `${idPrefix}${s}`;
@@ -41,6 +44,7 @@ export function ScanForm({ options, url, checked, error, idPrefix = '' }: ScanFo
         }
         if (busy) return e.preventDefault();
         setBusy(true);
+        if (e.currentTarget.querySelector('input[name="scope"][value="site"]:checked')) return setStatus('Starting the whole-site scan.');
         setStatus('Loading the page in a browser and running about 90 checks. This usually takes 10 to 30 seconds.');
       }}
     >
@@ -73,6 +77,17 @@ export function ScanForm({ options, url, checked, error, idPrefix = '' }: ScanFo
           <strong>Could not scan.</strong> {error}
         </p>
       )}
+      <fieldset className="m-0 flex flex-wrap gap-x-6 gap-y-2 border-0 p-0">
+        <legend className="label mb-2">Scan</legend>
+        {[
+          ['page', 'This page'],
+          ['site', `Whole site, up to ${DEFAULT_MAX_PAGES} pages`],
+        ].map(([value, name]) => (
+          <label key={value} className="flex items-center gap-2">
+            <input className="size-5 accent-ink" type="radio" name="scope" value={value} defaultChecked={site === (value === 'site')} /> {name}
+          </label>
+        ))}
+      </fieldset>
       <fieldset className="m-0 flex flex-wrap gap-x-6 gap-y-2 border-0 p-0">
         <legend className="label mb-2">Check against the law of</legend>
         {options.map(([code, name]) => (

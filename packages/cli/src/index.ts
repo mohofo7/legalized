@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { JURISDICTION_CODES, scan, type Jurisdiction, type Report } from '@legalized/core';
+import { DEFAULT_MAX_PAGES, JURISDICTION_CODES, onPages, scan, scanSite, type FailingElement, type Jurisdiction, type Report } from '@legalized/core';
 
 const HELP = `Usage: legalized scan <url> [options]
 
@@ -9,6 +9,9 @@ Scan a web page for accessibility failures and the laws they breach in the EU, U
 and Colorado), Canada, UK, Australia, Norway, Switzerland and Japan.
 
 Options:
+      --site                 Scan the whole site: find its pages from links and the sitemap, and
+                             give one report where a shared element counts once
+      --max-pages <n>        Most pages to scan with --site (default ${DEFAULT_MAX_PAGES})
   -j, --jurisdiction <list>  Comma-separated: eu,us,ca,uk,au,no,ch,jp (default: all)
       --json                 Print the full report as JSON
   -o, --out <file>           Also write the JSON report to a file
@@ -20,6 +23,8 @@ Set LEGALIZED_CHROMIUM to use a specific Chromium binary.`;
 
 const IMPACT_MARK: Record<string, string> = { critical: '!!!', serious: '!! ', moderate: '!  ', minor: '.  ' };
 
+const where = (e: FailingElement) => `       - ${e.target.join(' > ')}${e.pages ? `\n         ${onPages(e)}` : ''}`;
+
 function printText(r: Report): void {
   const out: string[] = [];
   out.push(`\n${r.title || r.url}\n${r.url}\nScanned ${r.scannedAt} with axe-core ${r.engine.version}\n`);
@@ -29,6 +34,13 @@ function printText(r: Report): void {
       `(critical ${s.byImpact.critical}, serious ${s.byImpact.serious}, moderate ${s.byImpact.moderate}, minor ${s.byImpact.minor}). ` +
       `${s.alerts} alerts to check by hand.\n`,
   );
+
+  if (r.site) {
+    out.push(`PAGES (${r.site.pages.length} of ${r.site.found} found)`);
+    for (const p of r.site.pages) out.push(`  ${String(p.legalIssues).padStart(3)} legal issues  ${p.url}`);
+    for (const p of r.site.skipped) out.push(`  not tested        ${p.url} (${p.reason})`);
+    out.push('');
+  }
 
   out.push('LAWS');
   for (const l of r.laws) {
@@ -45,7 +57,7 @@ function printText(r: Report): void {
     if (v.laws.length) out.push(`     Laws:  ${v.laws.map((l) => l.shortName).join(', ')}`);
     out.push(`     Fix:   ${v.fix}`);
     out.push(`     Where (${v.elements.length}):`);
-    for (const e of v.elements.slice(0, 3)) out.push(`       - ${e.target.join(' > ')}`);
+    for (const e of v.elements.slice(0, 3)) out.push(where(e));
     if (v.elements.length > 3) out.push(`       … and ${v.elements.length - 3} more`);
     out.push(`     More:  ${v.helpUrl}`);
   });
@@ -58,7 +70,7 @@ function printText(r: Report): void {
       if (a.laws.length) out.push(`     Laws:  ${a.laws.map((l) => l.shortName).join(', ')}`);
       out.push(`     Check: ${a.verify}`);
       out.push(`     Where (${a.elements.length}):`);
-      for (const e of a.elements.slice(0, 3)) out.push(`       - ${e.target.join(' > ')}`);
+      for (const e of a.elements.slice(0, 3)) out.push(where(e));
       if (a.elements.length > 3) out.push(`       … and ${a.elements.length - 3} more`);
     });
   }
@@ -75,6 +87,8 @@ async function main(): Promise<number> {
       json: { type: 'boolean' },
       out: { type: 'string', short: 'o' },
       timeout: { type: 'string' },
+      site: { type: 'boolean' },
+      'max-pages': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
   });
@@ -91,11 +105,21 @@ async function main(): Promise<number> {
     if (bad.length) throw new Error(`Unknown jurisdiction: ${bad.join(', ')} (use ${JURISDICTION_CODES.join(', ').toLowerCase()})`);
   }
 
-  const report = await scan({
+  if (values['max-pages'] && !values.site) throw new Error('--max-pages only works with --site');
+
+  const opts = {
     url: /^https?:\/\//i.test(url) ? url : `https://${url}`,
     jurisdictions,
     timeout: values.timeout ? Number(values.timeout) : undefined,
-  });
+  };
+  const report = values.site
+    ? await scanSite({
+        ...opts,
+        maxPages: values['max-pages'] ? Number(values['max-pages']) : undefined,
+        // stderr, so --json output stays clean.
+        onProgress: (p) => console.error(`[${p.scanned}/${p.planned}] ${p.url}`),
+      })
+    : await scan(opts);
   if (values.out) await writeFile(values.out, JSON.stringify(report, null, 2));
   if (values.json) console.log(JSON.stringify(report, null, 2));
   else printText(report);

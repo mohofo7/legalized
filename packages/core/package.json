@@ -26,6 +26,14 @@
     "./blocked": {
       "types": "./dist/blocked.d.ts",
       "default": "./dist/blocked.js"
+    },
+    "./site": {
+      "types": "./dist/site.d.ts",
+      "default": "./dist/site.js"
+    },
+    "./laws": {
+      "types": "./dist/laws.d.ts",
+      "default": "./dist/laws.js"
     }
   },
   "files": [

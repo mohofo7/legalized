@@ -4,17 +4,22 @@ World: the shared poster theme from github.com/mohofo7/design-theme (copied into
 
 ## Stack
 
-Next.js (App Router, React server components) with Tailwind v4 through `@tailwindcss/postcss`. `src/app/globals.css` imports Tailwind, the theme and `src/app/report.css` (page view and verdict motion). Only two client components: `ScanForm` (busy state and status) and `LawFilter` (filter issues by law). Everything else renders on the server.
+Next.js (App Router, React server components) with Tailwind v4 through `@tailwindcss/postcss`. `src/app/globals.css` imports Tailwind, the theme and `src/app/report.css` (page view and verdict motion). Client components: `ScanForm` (busy state and status), `LawFilter` (filter issues by law) and `SiteScan` (drives a whole-site scan, then renders `Report` in the browser). Everything else renders on the server.
 
 ## Constraints
 
-- Works without JS: the scan form is a GET form to `/report`, the page view switch is radio buttons and CSS `:has()`, element lists are `<details>`. The law filter only appears once JS runs.
+- Works without JS: the scan form is a GET form to `/report`, the page view switch is radio buttons and CSS `:has()`, element lists are `<details>`. The law filter only appears once JS runs. Whole-site scans are the one exception: they need JS, and without it the page links to a single-page scan.
 - Strict CSP from `src/proxy.ts`: a fresh nonce per request for Next's scripts, `style-src 'self'` (no inline styles, so no `style=` props).
 - WCAG 2.2 AA. Self-scanned with `@legalized/core`: no violations on home or report.
 
 ## Home page
 
 5/7 hero with the scan form on paper and a sample verdict grid on the green lattice field, "What it's for", the scan schematic on the lattice, a real report showcase, issues versus alerts, the laws table, and an ink "Run it anywhere" section.
+
+## Whole-site scan
+
+- Progress (`/report?scope=site`): headline "Scanning host", a spoken page count, a square `<progress>` bar in a 2px ink frame with accent fill, a stop button that shows the report so far, and the finished pages in mono. When it ends, focus moves to the report title.
+- Report: the report page below, with a Pages table (title linking to that page's own report, legal issues, alerts) in place of the page view, a "Not tested" list with reasons, and the pages each element is on in `<details>`.
 
 ## Report page
 

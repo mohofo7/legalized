@@ -35,6 +35,8 @@ ISSUES
        - .footer__tagline
 ```
 
+Add `--site` to scan the whole site: it finds pages from links and the sitemap (25 by default, `--max-pages` to change it) and gives one report where a shared element, such as a broken header, counts once and lists its pages. The report site and the MCP server (`scan_site`) do the same.
+
 CLI options: `-j eu,us,ca,uk,au,no,ch,jp` to limit jurisdictions, `--json` for the full report, `-o report.json` to save it. Exit code is 1 when any law is breached, so it works as a CI gate.
 
 ## Laws covered
@@ -92,7 +94,7 @@ Helper agents: `a11y-auditor` and `a11y-reviewer` (read-only), `a11y-fixer`. In 
 
 ## Packages
 
-- [`@legalized/core`](packages/core): the engine. `scan({ url })` or `scan({ html })` returns a `Report`; `buildReport(axeResults)` works without a browser; `runAxe(page)` runs on any open Playwright page. `scan({ pageView: true })` adds a screenshot with element positions, headings, landmarks and focus order. Laws and WCAG data are exported for reuse.
+- [`@legalized/core`](packages/core): the engine. `scan({ url })` or `scan({ html })` returns a `Report`; `scanSite({ url })` does the same for a whole site; `buildReport(axeResults)` works without a browser; `runAxe(page)` runs on any open Playwright page. `scan({ pageView: true })` adds a screenshot with element positions, headings, landmarks and focus order. Laws and WCAG data are exported for reuse.
 - [`@legalized/cli`](packages/cli): the `legalized` command.
 - [`packages/web`](packages/web): the report website, a Next.js (React) app on Vercel. `pnpm --filter @legalized/web dev` runs it locally.
 - [`packages/extension`](packages/extension): Chrome/Edge/Firefox extension that checks the open tab, including pages behind a login.

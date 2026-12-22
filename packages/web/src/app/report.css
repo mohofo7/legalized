@@ -16,6 +16,12 @@
     .pv-svg { width: 56rem; max-width: none; }
   }
 
+  /* Whole-site scan progress. */
+  .site-progress { @apply block h-6 w-full max-w-[60rem] appearance-none border-2 border-ink bg-white; }
+  .site-progress::-webkit-progress-bar { background: transparent; }
+  .site-progress::-webkit-progress-value { background: var(--color-accent); }
+  .site-progress::-moz-progress-bar { background: var(--color-accent); }
+
   .pv-note { @apply mb-4 hidden max-w-[70ch]; }
   .pv-frame { @apply max-h-[85vh] overflow-auto border-2 border-ink bg-white; }
   .pv-svg { @apply block h-auto w-full font-sans; }

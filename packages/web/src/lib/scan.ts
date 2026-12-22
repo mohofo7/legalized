@@ -1,4 +1,4 @@
-import { JURISDICTION_CODES, scan, ScanBlockedError, type Jurisdiction, type Report } from '@legalized/core';
+import { JURISDICTION_CODES, scan, ScanBlockedError, sitemapUrls, type Jurisdiction, type Report } from '@legalized/core';
 import { getBrowser } from './browser';
 export interface Parsed {
   url: string;
@@ -23,9 +23,9 @@ export function parseQuery(params: URLSearchParams): Parsed {
   return { url: u.href, jurisdictions };
 }
 
-export async function runScan(q: Parsed, pageView = false): Promise<Report> {
+export async function runScan(q: Parsed, extra: { pageView?: boolean; links?: boolean } = {}): Promise<Report> {
   try {
-    return await scan({ url: q.url, jurisdictions: q.jurisdictions, browser: await getBrowser(), blockPrivateNetwork: true, timeout: 25_000, pageView });
+    return await scan({ url: q.url, jurisdictions: q.jurisdictions, browser: await getBrowser(), blockPrivateNetwork: true, timeout: 25_000, ...extra });
   } catch (e) {
     if (e instanceof ScanBlockedError) throw e;
     const m = (e as Error).message;
@@ -38,25 +38,36 @@ export async function runScan(q: Parsed, pageView = false): Promise<Report> {
   }
 }
 
-/** GET /api/scan?url=… : the raw report as JSON (for the extension, MCP server and CI). */
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body, null, 2), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'access-control-allow-origin': '*',
+      'cache-control': status === 200 ? 'public, s-maxage=600' : 'no-store',
+    },
+  });
+
+/** GET /api/sitemap?url=… : the page URLs in a site's sitemap, or []. */
+export async function sitemapApi(request: Request): Promise<Response> {
+  try {
+    return json(await sitemapUrls(parseQuery(new URL(request.url).searchParams).url, { blockPrivateNetwork: true }));
+  } catch (e) {
+    return json({ error: (e as Error).message }, 400);
+  }
+}
+
+/** GET /api/scan?url=… : the raw report as JSON (for the extension, MCP server and CI). links=1 adds the page's links. */
 export async function api(request: Request): Promise<Response> {
-  const json = (body: unknown, status = 200) =>
-    new Response(JSON.stringify(body, null, 2), {
-      status,
-      headers: {
-        'content-type': 'application/json; charset=utf-8',
-        'access-control-allow-origin': '*',
-        'cache-control': status === 200 ? 'public, s-maxage=600' : 'no-store',
-      },
-    });
+  const params = new URL(request.url).searchParams;
   let q: Parsed;
   try {
-    q = parseQuery(new URL(request.url).searchParams);
+    q = parseQuery(params);
   } catch (e) {
     return json({ error: (e as Error).message }, 400);
   }
   try {
-    return json(await runScan(q));
+    return json(await runScan(q, { links: params.get('links') === '1' }));
   } catch (e) {
     return json({ error: (e as Error).message, ...(e instanceof ScanBlockedError && { blockedBy: e.by }) }, 502);
   }

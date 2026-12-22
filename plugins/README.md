@@ -2,7 +2,7 @@
 
 All agents use the same MCP server, [`@legalized/mcp`](../packages/mcp), which needs Node 20+ and a Chromium (`npx playwright install chromium`, or set `LEGALIZED_CHROMIUM`).
 
-Tools: `scan_url`, `scan_html`, `list_laws`, `explain_criterion`.
+Tools: `scan_url`, `scan_site`, `scan_html`, `list_laws`, `explain_criterion`.
 
 ## The legalized plugin (Claude Code and Codex)
 

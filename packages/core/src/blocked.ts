@@ -33,6 +33,7 @@ export function detectBlock(): string | null {
   if (has('iframe[src*="captcha-delivery.com"]') || (short && /geo\.captcha-delivery\.com/.test(html))) return 'DataDome';
   if (short && (/_Incapsula_Resource/.test(html) || /incapsula incident id/i.test(text))) return 'Imperva';
   if (short && /^access denied$/i.test(title) && /reference ?#\s?[\d.a-f]+/i.test(text)) return 'Akamai';
+  if (short && /^client challenge$/i.test(title)) return 'Fastly';
   if (short && /sucuri website firewall/i.test(title + ' ' + text)) return 'Sucuri';
   if (short && (has('#captcha-container[data-awswaf]') || /awswaf|aws-waf-token/.test(html)) && /captcha|verify/i.test(text)) return 'AWS WAF';
   if (short && /ddos-guard/i.test(title + ' ' + text)) return 'DDoS-Guard';

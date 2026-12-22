@@ -1,4 +1,4 @@
-import type { Alert, Issue, Report } from './report.js';
+import type { Alert, FailingElement, Issue, Report, SiteInfo } from './report.js';
 
 export interface MarkdownOptions {
   /** Max elements listed per issue. Default 5. */
@@ -19,6 +19,7 @@ function issueMd(v: Issue, n: number, max: number): string {
     lines.push(`  - \`${e.target.join(' > ')}\` — \`${e.html.replace(/\s+/g, ' ').slice(0, 200)}\``);
     const why = e.failureSummary.split('\n').slice(1).join(' ').trim();
     if (why) lines.push(`    - ${why}`);
+    if (e.pages) lines.push(`    - ${onPages(e)}`);
   }
   if (v.elements.length > max) lines.push(`  - …and ${v.elements.length - max} more`);
   lines.push(`- **Reference:** ${v.helpUrl}`);
@@ -38,9 +39,30 @@ function alertMd(a: Alert, n: number, max: number): string {
     lines.push(`  - \`${e.target.join(' > ')}\` — \`${e.html.replace(/\s+/g, ' ').slice(0, 200)}\``);
     const note = a.source === 'heuristic' ? e.failureSummary : e.failureSummary.split('\n').slice(1).join(' ').trim();
     if (note) lines.push(`    - ${note}`);
+    if (e.pages) lines.push(`    - ${onPages(e)}`);
   }
   if (a.elements.length > max) lines.push(`  - …and ${a.elements.length - max} more`);
   return lines.join('\n');
+}
+
+/** "On 12 pages: a, b, c and 9 more". Empty for a single-page report. */
+export function onPages(e: FailingElement, max = 3): string {
+  if (!e.pages) return '';
+  const more = e.pages.length - max;
+  return `On ${e.pages.length} page${e.pages.length === 1 ? '' : 's'}: ${e.pages.slice(0, max).join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
+}
+
+function siteMd(s: SiteInfo): string[] {
+  return [
+    '',
+    `## Pages scanned (${s.pages.length} of ${s.found} found)`,
+    'An element that is identical on several pages, such as a shared header, counts once.',
+    '',
+    '| Page | Legal issues | Alerts |',
+    '|---|---|---|',
+    ...s.pages.map((p) => `| ${p.url} | ${p.legalIssues} | ${p.alerts} |`),
+    ...(s.skipped.length ? ['', `### Not tested (${s.skipped.length})`, ...s.skipped.map((p) => `- ${p.url}: ${p.reason}`)] : []),
+  ];
 }
 
 /** Compact Markdown rendering of a report, for agents, PR comments and copy/paste. */
@@ -49,7 +71,7 @@ export function toMarkdown(r: Report, opts: MarkdownOptions = {}): string {
   const legal = r.violations.filter((v) => !v.bestPractice);
   const practice = r.violations.filter((v) => v.bestPractice);
   const out = [
-    `# Accessibility law report: ${r.title || r.url}`,
+    `# Accessibility law report: ${r.title || r.url}${r.site ? ' (whole site)' : ''}`,
     `${r.url} — scanned ${r.scannedAt} with axe-core ${r.engine.version}`,
     '',
     '## Law verdicts',
@@ -59,6 +81,7 @@ export function toMarkdown(r: Report, opts: MarkdownOptions = {}): string {
       (l) =>
         `| ${l.shortName} | ${l.region ? `${l.jurisdiction}/${l.region}` : l.jurisdiction} | ${l.status === 'fail' ? '**Breached**' : 'No automated failures'} | ${l.failingCriteria.join(', ')} |`,
     ),
+    ...(r.site ? siteMd(r.site) : []),
     '',
     `## Issues that breach a law (${legal.length})`,
     legal.length ? legal.map((v, i) => issueMd(v, i + 1, max)).join('\n\n') : 'None found by automated checks.',

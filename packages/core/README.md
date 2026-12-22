@@ -23,8 +23,21 @@ import { scan } from '@legalized/core';
 const report = await scan({ url: 'https://example.com', jurisdictions: ['EU', 'US'] });
 
 for (const law of report.laws) console.log(law.shortName, law.status, law.failingCriteria);
-for (const issue of report.issues) console.log(issue.title, issue.wcag.map((sc) => sc.id), issue.fix);
+for (const issue of report.violations) console.log(issue.title, issue.wcag.map((sc) => sc.id), issue.fix);
 ```
+
+To scan a whole site, use `scanSite()`. It finds pages from links and the sitemap and returns one merged report:
+
+```ts
+import { scanSite } from '@legalized/core';
+
+const report = await scanSite({ url: 'https://example.com', maxPages: 50, onProgress: (p) => console.log(p.scanned, p.planned, p.url) });
+
+console.log(report.site.pages, report.site.skipped);
+for (const issue of report.violations) for (const el of issue.elements) console.log(issue.title, el.target, el.pages);
+```
+
+An element with identical markup on several pages counts once, with its `pages`. `scanSite()` also takes `concurrency` (default 3), an abort `signal` that stops early and reports on the finished pages, and the `scan()` options below except `html` and `pageView`. `maxPages` defaults to 25.
 
 `scan()` options:
 
@@ -38,12 +51,13 @@ for (const issue of report.issues) console.log(issue.title, issue.wcag.map((sc) 
 The report has:
 
 - `laws`: one entry per law, with `status` (`fail` or `no-automated-failures`) and the failing WCAG criteria.
-- `issues`: proven failures from axe-core. Each names the WCAG criterion, every law it breaches, the failing elements and how to fix it.
+- `violations`: proven failures from axe-core. Each names the WCAG criterion, every law it breaches, the failing elements and how to fix it.
 - `alerts`: likely barriers a person must check by hand, with how to check them. Alerts never change a law verdict.
 
 ## Other entry points
 
 - `runAxe(page)` runs on any open Playwright page. `buildReport(axeResults)` builds a report without a browser.
+- `crawlSite(url, { scanPage })` and `mergeReports(reports)` (also `@legalized/core/site`) crawl and merge with your own page scanner, in Node or a browser.
 - `toMarkdown(report)` (also `@legalized/core/markdown`) renders a report as Markdown.
 - `LAWS`, `JURISDICTIONS`, `WCAG`, `lawsForCriterion('1.4.3')` give the law and WCAG data for your own use.
 
