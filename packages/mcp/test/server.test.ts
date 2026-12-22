@@ -31,6 +31,7 @@ describe('legalized MCP server', () => {
     const r: any = await client.callTool({ name: 'explain_criterion', arguments: { id: '2.5.8' } });
     expect(text(r)).toMatch(/Target Size \(Minimum\)/);
     expect(text(r)).toMatch(/Required by: SGQRI 008/);
+    expect(text(r)).toMatch(/Coming for EAA with EN 301 549 V4.1.1/);
   });
 
   it('scan_site merges pages and reports progress', async () => {

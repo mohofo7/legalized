@@ -16,6 +16,17 @@ export const JURISDICTIONS: Record<Jurisdiction, string> = {
 
 export const JURISDICTION_CODES = Object.keys(JURISDICTIONS) as Jurisdiction[];
 
+/** A published standard that will replace the one a law points to today. */
+export interface NextStandard {
+  standard: string;
+  wcag: { version: WcagVersion; level: WcagLevel };
+  /** Web requirements it adds that are not WCAG criteria. */
+  adds?: { id: string; title: string; url: string }[];
+  /** Legal status and expected date, in plain words. */
+  status: string;
+  source: string;
+}
+
 export interface Law {
   id: string;
   name: string;
@@ -33,10 +44,24 @@ export interface Law {
   excludes?: string[];
   /** Criteria outside the target that the law adds. */
   includes?: string[];
+  /** The standard that will replace today's, once it takes legal effect. */
+  next?: NextStandard;
   /** Key dates and caveats. */
   notes: string;
   source: string;
 }
+
+const EN_301_549_PDF = 'https://www.etsi.org/deliver/etsi_en/301500_301599/301549/04.01.01_60/en_301549v040101p.pdf';
+
+// When the Official Journal cites it: make this the current standard of both EU laws and delete it.
+const EN_301_549_V4: NextStandard = {
+  standard: 'EN 301 549 V4.1.1',
+  wcag: { version: '2.2', level: 'AA' },
+  adds: [{ id: '9.7', title: 'User preferences for web pages', url: EN_301_549_PDF }],
+  status:
+    'Published in September 2026, not required yet. It takes legal effect once the Official Journal of the EU cites it, expected around 22 January 2027. That date is not confirmed (checked 22 December 2026).',
+  source: EN_301_549_PDF,
+};
 
 // Legal facts checked December 2026. Each entry cites its source; re-check before relying on it.
 export const LAWS: Law[] = [
@@ -47,10 +72,11 @@ export const LAWS: Law[] = [
     jurisdiction: 'EU',
     appliesTo:
       'Private businesses selling covered products and services in the EU (e-commerce, banking, e-books, transport ticketing, electronic communications). Micro-enterprises providing services are exempt.',
-    standard: 'EN 301 549 V3.2.1 (harmonised standard)',
+    standard: 'EN 301 549 V3.2.1 (the usual benchmark; no standard is cited in the Official Journal for this act yet)',
     wcag: { version: '2.1', level: 'AA' },
+    next: EN_301_549_V4,
     notes:
-      'Applies since 28 June 2025. EN 301 549 V4.1.1 (WCAG 2.2 AA) was published September 2026; it gives presumption of conformity once cited in the Official Journal (expected 2027).',
+      'Applies since 28 June 2025. EN 301 549 V4.1.1 (WCAG 2.2 AA) was published September 2026; it gives presumption of conformity once cited in the Official Journal (expected early 2027).',
     source: 'https://eur-lex.europa.eu/eli/dir/2019/882/oj',
   },
   {
@@ -61,6 +87,7 @@ export const LAWS: Law[] = [
     appliesTo: 'Public sector bodies in EU member states: websites and mobile apps.',
     standard: 'EN 301 549 V3.2.1 (harmonised standard)',
     wcag: { version: '2.1', level: 'AA' },
+    next: EN_301_549_V4,
     notes: 'In force for all public sector websites since 23 September 2020. Requires an accessibility statement.',
     source: 'https://eur-lex.europa.eu/eli/dir/2016/2102/oj',
   },

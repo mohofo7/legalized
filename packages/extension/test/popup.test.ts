@@ -45,5 +45,6 @@ it('scans the active tab and renders verdicts, issues and fixes', async () => {
   await page.locator('.issue summary').first().click();
   expect(await page.locator('.fix').first().textContent()).toBeTruthy();
   expect(await page.locator('#status').textContent()).toMatch(/18 of 18 laws breached/);
+  expect(await page.locator('.readiness .issue').count()).toBe(7);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
 });

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { DEFAULT_MAX_PAGES, JURISDICTION_CODES, onPages, scan, scanSite, type FailingElement, type Jurisdiction, type Report } from '@legalized/core';
+import { DEFAULT_MAX_PAGES, JURISDICTION_CODES, READINESS_LABEL, onPages, readinessSummary, scan, scanSite, type FailingElement, type Jurisdiction, type Report } from '@legalized/core';
 
 const HELP = `Usage: legalized scan <url> [options]
 
@@ -49,12 +49,21 @@ function printText(r: Report): void {
     out.push(`  [${where.padEnd(10)}] ${l.shortName.padEnd(14)} ${status}`);
   }
 
+  if (r.readiness) {
+    out.push(`\nREADY FOR ${r.readiness.standard}? (does not change the verdicts above)`);
+    out.push(`  ${readinessSummary(r.readiness)}\n  ${r.readiness.status}`);
+    for (const i of r.readiness.items) {
+      out.push(`  ${i.id.padEnd(7)}${i.title}: ${READINESS_LABEL[i.status]}${i.ruleIds.length ? `  [${i.ruleIds.join(', ')}]` : ''}`);
+      out.push(`         ${i.verify}`);
+    }
+  }
+
   out.push('\nISSUES');
   r.violations.forEach((v, i) => {
-    const sc = v.wcag.map((c) => `${c.id} ${c.title} (${c.level})`).join('; ') || 'best practice, not a legal requirement';
+    const sc = v.wcag.map((c) => `${c.id} ${c.title} (${c.level})`).join('; ') || 'best practice';
     out.push(`\n${IMPACT_MARK[v.impact ?? ''] ?? '   '} ${i + 1}. ${v.title}  [${v.ruleId}]`);
     out.push(`     WCAG:  ${sc}`);
-    if (v.laws.length) out.push(`     Laws:  ${v.laws.map((l) => l.shortName).join(', ')}`);
+    out.push(`     Laws:  ${v.laws.map((l) => l.shortName).join(', ') || 'none, not a legal requirement today'}`);
     out.push(`     Fix:   ${v.fix}`);
     out.push(`     Where (${v.elements.length}):`);
     for (const e of v.elements.slice(0, 3)) out.push(where(e));

@@ -22,6 +22,7 @@ it('renders the page view with issue and alert markers, structure and order laye
   expect(html).toContain('class="pv-landmark"');
   expect(html).toContain('<span class="lv">H1</span> Shoes');
   expect(html).toContain('class="pv-dot"');
+  expect(html).toContain('Ready for EN\u00a0301\u00a0549\u00a0V4.1.1?');
   expect(html).toMatch(/<h2 id="alerts-title"[^>]*>Alerts: check by hand<\/h2>/);
   expect(html).toMatch(/<dt[^>]*>How to check<\/dt>/);
   // Strict CSP: no inline styles or scripts.

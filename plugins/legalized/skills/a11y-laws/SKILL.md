@@ -7,7 +7,7 @@ description: Use when asked which accessibility laws apply to a product or organ
 
 Answer from the `legalized` tools, which hold sourced, dated facts:
 
-- `list_laws` (optionally one `jurisdiction`: `eu`, `us`, `ca`, `uk`, `au`, `no`, `ch`, `jp`): who must comply, the standard, the WCAG version and level, exemptions, key dates and the source URL.
+- `list_laws` (optionally one `jurisdiction`: `eu`, `us`, `ca`, `uk`, `au`, `no`, `ch`, `jp`): who must comply, the standard, the WCAG version and level, exemptions, key dates and the source URL. `next` is a published standard that is not required yet; say so, with its `status`.
 - `explain_criterion` with a criterion like `2.5.8`: its title, level, WCAG version and the laws that require it.
 
 ## How to answer
