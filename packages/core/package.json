@@ -1,6 +1,6 @@
 {
   "name": "@legalized/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Scan web pages with axe-core and map failures to WCAG 2.2 and EU, US and Canadian accessibility law.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",

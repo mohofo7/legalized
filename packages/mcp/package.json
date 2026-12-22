@@ -1,6 +1,6 @@
 {
   "name": "@legalized/mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "MCP server: scan web pages for accessibility failures mapped to EU, US and Canadian law.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
