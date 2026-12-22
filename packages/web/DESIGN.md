@@ -28,5 +28,6 @@ Next.js (App Router, React server components) with Tailwind v4 through `@tailwin
 - Figures: six counts in the same lattice; Critical and Serious turn into accent fields when non-zero.
 - Issue row: 12-column grid, badge column 2, body 10. Impact badge weight drops with impact: critical accent field, serious accent text with accent border, moderate ink border, minor dim. Facts as a two-column `dl`; the fix sits behind a 4px accent rule; element list in `<details>`.
 - Alert row: same layout with an ink "Check" tag (never accent: alerts are not breaches) and an outlined A-number matching its screenshot label. Facts read "Why flagged / How to check / Laws at stake".
+- Readiness: rows for what a coming standard adds, after the alerts, linked from its jurisdiction's verdict block. Ink only (solid ink "Fails", outlined otherwise), because accent means a law is breached today.
 - Page view: screenshot in a 2px ink frame with a joined segmented switch. Issues: accent number tags and frames; alerts: white tags with dashed ink frames; structure: blue (#1d4ed8) dashed landmarks, ink heading frames with level tags; order: numbered ink dots on a dashed accent path. Below 36rem the screenshot keeps 56rem width and scrolls sideways.
 - Focus: 3px accent outline (on-accent inside accent fields).

@@ -64,7 +64,9 @@ CLI options: `-j eu,us,ca,uk,au,no,ch,jp` to limit jurisdictions, `--json` for t
 
 Each law's source, dates and notes live in [`packages/core/src/laws.ts`](packages/core/src/laws.ts). Legal facts were checked in December 2026.
 
-A failure maps to a law when its WCAG criterion is inside that law's conformance target (version and level, minus exemptions, plus additions). WCAG 2.2-only criteria such as 2.5.8 Target Size are reported but only count against laws that require them today (Québec, UK, Australia); EN 301 549 V4.1.1 will bring WCAG 2.2 AA to the EU once it is cited in the Official Journal.
+A failure maps to a law when its WCAG criterion is inside that law's conformance target (version and level, minus exemptions, plus additions). WCAG 2.2-only criteria such as 2.5.8 Target Size are reported but only count against laws that require them today (Québec, UK, Australia); EN 301 549 V4.1.1 will bring WCAG 2.2 AA to the EU once it is cited in the Official Journal (expected around 22 January 2027, not confirmed).
+
+Until then, every report that includes the EU has a **readiness check** for V4.1.1. It lists the seven web requirements the new version adds: six WCAG 2.2 criteria and clause 9.7, user preferences. Each one says whether it fails, or how to check it by hand. Only target size is tested automatically, and none of it changes a law verdict.
 
 ## Plugins for coding agents
 

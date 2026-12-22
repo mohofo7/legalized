@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { DEFAULT_MAX_PAGES, JURISDICTION_CODES, LAWS, WCAG, lawsForCriterion, scan, scanSite, toMarkdown, type Jurisdiction, type Report } from '@legalized/core';
+import { DEFAULT_MAX_PAGES, JURISDICTION_CODES, LAWS, WCAG, inConformanceTarget, lawCovers, lawsForCriterion, scan, scanSite, toMarkdown, type Jurisdiction, type Report } from '@legalized/core';
 import { chromium, type Browser } from 'playwright';
 import { z } from 'zod';
 
@@ -59,7 +59,7 @@ export function createServer(): McpServer {
     {
       title: 'Scan a web page for accessibility law breaches',
       description:
-        'Load a URL in headless Chromium, run axe-core WCAG 2.2 checks, and report which accessibility laws each failure breaches in the EU, US (federal, California, Colorado), Canada, UK, Australia, Norway, Switzerland and Japan, with the failing elements and how to fix each, plus alerts: likely barriers a person must check by hand, with how to verify them. Works with localhost dev servers. Automated checks find only part of all barriers.',
+        'Load a URL in headless Chromium, run axe-core WCAG 2.2 checks, and report which accessibility laws each failure breaches in the EU, US (federal, California, Colorado), Canada, UK, Australia, Norway, Switzerland and Japan, with the failing elements and how to fix each, plus alerts: likely barriers a person must check by hand, with how to verify them. For EU laws it also says how ready the page is for the coming standard, EN 301 549 V4.1.1 (WCAG 2.2). Works with localhost dev servers. Automated checks find only part of all barriers.',
       inputSchema: { url: z.string().describe('http(s) URL, e.g. http://localhost:3000/checkout'), jurisdictions: Jurisdictions, format: Format },
       outputSchema: summarySchema,
       annotations: { readOnlyHint: true, openWorldHint: true },
@@ -137,7 +137,7 @@ export function createServer(): McpServer {
     'list_laws',
     {
       title: 'List the accessibility laws covered',
-      description: 'Each law: who must comply, the technical standard, the WCAG version and level it requires, exemptions, key dates and the source.',
+      description: 'Each law: who must comply, the technical standard, the WCAG version and level it requires, exemptions, key dates, the source, and the coming standard (next) if one is published.',
       inputSchema: { jurisdiction: z.enum(JURISDICTION_CODES as [Jurisdiction, ...Jurisdiction[]]).optional() },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -168,6 +168,9 @@ export function createServer(): McpServer {
               laws.length
                 ? `Required by: ${laws.map((l) => `${l.shortName} (${l.region ?? l.jurisdiction})`).join(', ')}.`
                 : 'No covered law requires it today.',
+              ...LAWS.filter((l) => l.next && !lawCovers(l, sc) && inConformanceTarget(sc, l.next.wcag.version, l.next.wcag.level)).map(
+                (l) => `Coming for ${l.shortName} with ${l.next!.standard}. ${l.next!.status}`,
+              ),
             ].join('\n'),
           },
         ],

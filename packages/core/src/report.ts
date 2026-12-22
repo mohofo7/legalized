@@ -3,6 +3,7 @@ import { ALERT_RULES, AXE_VERIFY } from './alerts.js';
 import { FIXES } from './fixes.js';
 import { LAWS, lawCovers, type Jurisdiction, type Law } from './laws.js';
 import type { Box, PageMap, RawAlert } from './page.js';
+import { readiness, type Readiness } from './readiness.js';
 import { WCAG, scFromAxeTag, type SuccessCriterion } from './wcag.js';
 
 export interface LawRef {
@@ -37,7 +38,7 @@ export interface Issue {
   helpUrl: string;
   wcag: SuccessCriterion[];
   laws: LawRef[];
-  /** Not mapped to a WCAG criterion: good practice, not a legal requirement. */
+  /** No selected law requires it today: good practice, not a legal requirement. */
   bestPractice: boolean;
   elements: FailingElement[];
 }
@@ -100,6 +101,8 @@ export interface Report {
     lawsFailed: number;
   };
   laws: LawResult[];
+  /** How the page measures up to a coming standard. Present when a selected law has one. */
+  readiness?: Readiness;
   violations: Issue[];
   /** Things a person must check by hand: undecided axe checks plus heuristic pattern checks. */
   alerts: Alert[];
@@ -131,6 +134,7 @@ const lawRefs = (laws: Law[], wcag: SuccessCriterion[]): LawRef[] =>
 
 function toIssue(r: Result, laws: Law[]): Issue {
   const wcag = [...new Set(r.tags.map(scFromAxeTag).filter((x): x is string => x !== null))].map((id) => WCAG[id]!);
+  const breached = lawRefs(laws, wcag);
   return {
     ruleId: r.id,
     impact: r.impact ?? null,
@@ -139,8 +143,8 @@ function toIssue(r: Result, laws: Law[]): Issue {
     fix: FIXES[r.id] ?? r.help,
     helpUrl: r.helpUrl,
     wcag,
-    laws: lawRefs(laws, wcag),
-    bestPractice: wcag.length === 0,
+    laws: breached,
+    bestPractice: breached.length === 0,
     elements: r.nodes.map((n) => {
       const contrast = contrastOf(n);
       return { target: n.target.map(String), html: n.html, failureSummary: n.failureSummary ?? '', ...(contrast && { contrast }) };
@@ -152,6 +156,7 @@ function heuristicAlert(a: RawAlert, laws: Law[]): Alert | null {
   const rule = ALERT_RULES[a.id];
   if (!rule) return null;
   const wcag = rule.wcag.map((id) => WCAG[id]!);
+  const breached = lawRefs(laws, wcag);
   return {
     ruleId: a.id,
     impact: null,
@@ -161,8 +166,8 @@ function heuristicAlert(a: RawAlert, laws: Law[]): Alert | null {
     verify: rule.verify,
     helpUrl: wcag[0]?.url ?? '',
     wcag,
-    laws: lawRefs(laws, wcag),
-    bestPractice: wcag.length === 0,
+    laws: breached,
+    bestPractice: breached.length === 0,
     elements: a.nodes.map((n) => ({ target: n.target, html: n.html, failureSummary: n.note ?? '' })),
     source: 'heuristic',
   };
@@ -179,7 +184,7 @@ export interface ReportOptions {
 }
 
 /** Law verdicts and totals for a set of findings: one page's, or a whole site's merged ones. */
-export function verdicts(laws: Law[], violations: Issue[], alerts: Alert[], passes: number): Pick<Report, 'summary' | 'laws'> {
+export function verdicts(laws: Law[], violations: Issue[], alerts: Alert[], passes: number): Pick<Report, 'summary' | 'laws' | 'readiness'> {
   const lawResults: LawResult[] = laws.map((l) => {
     const issues = violations.filter((v) => v.laws.some((x) => x.id === l.id));
     const failing = [...new Set(issues.flatMap((i) => i.wcag.filter((sc) => lawCovers(l, sc)).map((sc) => sc.id)))].sort(
@@ -204,6 +209,8 @@ export function verdicts(laws: Law[], violations: Issue[], alerts: Alert[], pass
   const impacts = { critical: 0, serious: 0, moderate: 0, minor: 0 };
   for (const v of violations) if (v.impact) impacts[v.impact]++;
 
+  const next = readiness(laws, violations, alerts);
+
   return {
     summary: {
       violations: violations.length,
@@ -214,6 +221,7 @@ export function verdicts(laws: Law[], violations: Issue[], alerts: Alert[], pass
       lawsFailed: lawResults.filter((l) => l.status === 'fail').length,
     },
     laws: lawResults,
+    ...(next && { readiness: next }),
   };
 }
 

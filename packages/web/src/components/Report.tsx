@@ -4,6 +4,7 @@ import { jurisdictionOptions, reportQuery, toCodes } from '@/lib/options';
 import { IssueItem } from './IssueItem';
 import { LawFilter } from './LawFilter';
 import { PageView } from './PageView';
+import { Readiness } from './Readiness';
 import { ScanForm } from './ScanForm';
 import { SectionHead } from './SectionHead';
 
@@ -86,6 +87,11 @@ function Pages({ site, jurisdictions }: { site: SiteInfo; jurisdictions?: Jurisd
 export function Report({ report: r, jurisdictions, json }: { report: ScanReport; jurisdictions?: Jurisdiction[]; json?: string }) {
   const legal = r.violations.filter((v) => !v.bestPractice);
   const practice = r.violations.filter((v) => v.bestPractice);
+  const anchors = new Map(
+    [legal.map((v, i) => [v, `issue-${i + 1}`] as const), practice.map((v, i) => [v, `bp-${i + 1}`] as const), r.alerts.map((v, i) => [v, `alert-${i + 1}`] as const)]
+      .flat()
+      .map(([v, id]) => [v.ruleId, { id, title: v.title }]),
+  );
   const s = r.summary;
   let host = r.url;
   try {
@@ -133,6 +139,11 @@ export function Report({ report: r, jurisdictions, json }: { report: ScanReport;
                     <Verdict key={l.id} l={l} />
                   ))}
               </ul>
+              {r.readiness?.laws.some((l) => l.jurisdiction === j) && (
+                <p className="m-0 mt-2">
+                  A new standard is coming: <a href="#ready-title" className="underline">see how ready this {r.site ? 'site' : 'page'} is for {r.readiness.standard}</a>.
+                </p>
+              )}
             </div>
           ))}
         </div>
@@ -202,6 +213,8 @@ export function Report({ report: r, jurisdictions, json }: { report: ScanReport;
           </ol>
         </section>
       )}
+
+      {r.readiness && <Readiness r={r.readiness} anchors={anchors} />}
 
       <section className="border-b-2 border-ink px-page py-12 lg:py-16" aria-labelledby="lawd-title">
         <SectionHead id="lawd-title" title="About these laws" />

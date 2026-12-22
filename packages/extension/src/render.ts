@@ -1,3 +1,4 @@
+import { READINESS_LABEL, readinessSummary, type Readiness } from '@legalized/core/readiness';
 import type { Alert, Issue, LawResult, Report } from '@legalized/core/report';
 
 type Child = Node | string | null | undefined | false;
@@ -89,6 +90,32 @@ function issue(v: Issue | Alert, hooks: RenderHooks): HTMLElement {
   );
 }
 
+function readiness(r: Readiness): HTMLElement {
+  return h(
+    'section',
+    { 'aria-labelledby': 'n-title' },
+    h('h2', { id: 'n-title' }, `Ready for ${r.standard}?`),
+    h('p', { class: 'muted small' }, `${readinessSummary(r)} This does not change the verdicts.`),
+    h('p', { class: 'muted small' }, r.status),
+    h(
+      'ul',
+      { class: 'issues readiness' },
+      ...r.items.map((i) =>
+        h(
+          'li',
+          { class: 'issue' },
+          h(
+            'details',
+            {},
+            h('summary', {}, h('span', { class: `impact${i.status === 'fail' ? ' impact-alert' : ''}` }, READINESS_LABEL[i.status]), h('span', { class: 'issue-title' }, `${i.id} ${i.title}`)),
+            h('p', { class: 'fix' }, i.verify),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 export function renderReport(r: Report, hooks: RenderHooks): HTMLElement {
   const legal = r.violations.filter((v) => !v.bestPractice);
   const advisory = r.violations.filter((v) => v.bestPractice);
@@ -138,6 +165,7 @@ export function renderReport(r: Report, hooks: RenderHooks): HTMLElement {
           h('ol', { class: 'issues' }, ...r.alerts.map((v) => issue(v, hooks))),
         )
       : null,
+    r.readiness ? readiness(r.readiness) : null,
     h('div', { class: 'actions' }, copy),
     h('p', { class: 'muted small' }, r.disclaimer),
   );

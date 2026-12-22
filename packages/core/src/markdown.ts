@@ -1,3 +1,4 @@
+import { READINESS_LABEL, readinessSummary, type Readiness } from './readiness.js';
 import type { Alert, FailingElement, Issue, Report, SiteInfo } from './report.js';
 
 export interface MarkdownOptions {
@@ -65,6 +66,20 @@ function siteMd(s: SiteInfo): string[] {
   ];
 }
 
+function readinessMd(r: Readiness): string[] {
+  return [
+    '',
+    `## Ready for ${r.standard}?`,
+    `${readinessSummary(r)} This does not change the verdicts above.`,
+    '',
+    r.status,
+    '',
+    ...r.items.map(
+      (i) => `- **${i.id} ${i.title}:** ${READINESS_LABEL[i.status]}${i.ruleIds.length ? ` (${i.ruleIds.map((x) => `\`${x}\``).join(', ')})` : ''}. ${i.verify}`,
+    ),
+  ];
+}
+
 /** Compact Markdown rendering of a report, for agents, PR comments and copy/paste. */
 export function toMarkdown(r: Report, opts: MarkdownOptions = {}): string {
   const max = opts.maxElements ?? 5;
@@ -87,6 +102,7 @@ export function toMarkdown(r: Report, opts: MarkdownOptions = {}): string {
     legal.length ? legal.map((v, i) => issueMd(v, i + 1, max)).join('\n\n') : 'None found by automated checks.',
   ];
   if (opts.includeAdvisory !== false) {
+    if (r.readiness) out.push(...readinessMd(r.readiness));
     if (practice.length) out.push('', `## Best practices (${practice.length})`, practice.map((v, i) => issueMd(v, i + 1, max)).join('\n\n'));
     if (r.alerts.length)
       out.push(

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chromium, type Browser } from 'playwright';
-import { scan } from '../src/index.js';
+import { mergeReports, scan, toMarkdown } from '../src/index.js';
 
 const BAD = `<!doctype html><html><head><title>Bad</title></head><body>
 <main><h1>Shop</h1>
@@ -71,6 +71,36 @@ const ALERTY = `<!doctype html><html lang="en"><head><title>Alerts</title></head
 <div onclick="go()">Open</div>
 <video src="v.mp4" autoplay muted></video>
 </main></body></html>`;
+
+describe('readiness for a coming standard', () => {
+  const SMALL = `<!doctype html><html lang="en"><head><title>Small</title></head><body><main><h1>Small</h1>
+<button style="width:12px;height:12px;padding:0;border:0" aria-label="Close"></button><button style="width:12px;height:12px;padding:0;border:0" aria-label="Open"></button></main></body></html>`;
+
+  it('lists what EN 301 549 V4.1.1 adds and leaves today’s EU verdict alone', async () => {
+    const r = await scan({ html: SMALL, browser, jurisdictions: ['EU'] });
+    expect(r.readiness!.items.map((i) => i.id)).toEqual(['2.4.11', '2.5.7', '2.5.8', '3.2.6', '3.3.7', '3.3.8', '9.7']);
+    expect(r.readiness!.items.every((i) => i.verify)).toBe(true);
+    expect(r.readiness!.laws.map((l) => l.id)).toEqual(['eu-eaa', 'eu-wad']);
+    expect(r.readiness!.items.find((i) => i.id === '2.5.8')).toMatchObject({ status: 'fail', ruleIds: ['target-size'] });
+    expect(r.readiness!.items.find((i) => i.id === '2.5.7')!.status).toBe('manual');
+    // No EU law requires target size today, so it is not listed as a breach.
+    expect(r.summary.lawsFailed).toBe(0);
+    expect(r.violations.find((v) => v.ruleId === 'target-size')!.bestPractice).toBe(true);
+    expect(toMarkdown(r)).toContain('**2.5.8 Target Size (Minimum):** Fails (`target-size`)');
+  });
+
+  it('says a tested criterion with no findings is clean, and flags a CAPTCHA to check', async () => {
+    const r = await scan({ html: GOOD.replace('</main>', '<div class="g-recaptcha">Prove you are human</div></main>'), browser });
+    expect(r.readiness!.items.find((i) => i.id === '2.5.8')!.status).toBe('no-automated-failures');
+    expect(r.readiness!.items.find((i) => i.id === '3.3.8')).toMatchObject({ status: 'check', ruleIds: ['captcha'] });
+  });
+
+  it('is left out when no selected law has a coming standard, and kept in a merged site report', async () => {
+    expect((await scan({ html: SMALL, browser, jurisdictions: ['US'] })).readiness).toBeUndefined();
+    const eu = await scan({ html: SMALL, browser, jurisdictions: ['EU'] });
+    expect(mergeReports([eu, { ...eu, url: 'https://a.test/b' }]).readiness!.items.find((i) => i.id === '2.5.8')!.status).toBe('fail');
+  });
+});
 
 describe('alerts', () => {
   it('flags things to check by hand, with WCAG, laws and how to verify', async () => {
