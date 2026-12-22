@@ -108,12 +108,12 @@ const versions = [...new Set(LAWS.map((l) => `${l.wcag.version} ${l.wcag.level}`
 export function Home({ url, jurisdictions, error }: { url?: string; jurisdictions?: Jurisdiction[]; error?: string }) {
   return (
     <>
-      <section className="border-b-2 border-ink" aria-labelledby="intro-title">
-        <div className="mx-auto grid max-w-page grid-cols-1 lg:min-h-[min(calc(100svh-66px),56rem)] lg:grid-cols-12 min-[90rem]:border-x-2 min-[90rem]:border-ink">
-        <div className="flex flex-col justify-between gap-12 px-6 py-10 lg:col-span-5 lg:px-8 lg:py-12">
+      <section data-hero className="border-b-2 border-ink" aria-labelledby="intro-title">
+        <div className="hero-split lg:min-h-[min(calc(100svh-66px),56rem)]">
+        <div className="flex flex-col justify-between gap-12 px-6 py-10 lg:py-12">
           <div className="flex flex-col gap-6">
             <p className="label m-0">Accessibility law checker</p>
-            <h1 id="intro-title" className="m-0 text-display lg:text-[clamp(3.5rem,5.6vw,6rem)]">
+            <h1 id="intro-title" className="m-0 text-display">
               Which laws does your site break?
             </h1>
             <p className="m-0 max-w-[38ch] text-xl leading-snug">
@@ -123,7 +123,7 @@ export function Home({ url, jurisdictions, error }: { url?: string; jurisdiction
           </div>
           <ScanForm options={jurisdictionOptions()} url={url} checked={toCodes(jurisdictions)} error={error} />
         </div>
-        <figure className="field bg-lattice m-0 flex flex-col justify-center gap-6 px-6 py-10 lg:col-span-7 lg:px-10 lg:py-12" aria-labelledby="sample-title">
+        <figure className="field bg-lattice m-0 flex flex-col justify-center gap-6 px-6 py-10 lg:py-12" aria-labelledby="sample-title">
           <p className="label m-0 text-on-accent-dim" id="sample-title">
             Sample report: one low-contrast footer tagline, one law per jurisdiction shown
           </p>
@@ -190,16 +190,16 @@ export function Home({ url, jurisdictions, error }: { url?: string; jurisdiction
           <Step n="02" title="Test" foot="axe-core runs the WCAG 2.2 rules. Heuristics flag what a person must check." tag="issues · alerts">
             <ul className="m-0 flex list-none flex-col gap-[2px] border-2 border-ink bg-ink p-0 font-mono text-[0.8125rem]" aria-hidden="true">
               <li className="flex justify-between bg-white px-3 py-1.5">
-                color-contrast<span className="bg-accent px-1.5 text-on-accent">5</span>
+                color-contrast<span className="bg-accent px-1.5 text-on-accent">4</span>
               </li>
               <li className="flex justify-between bg-white px-3 py-1.5">
                 image-alt<span className="bg-accent px-1.5 text-on-accent">2</span>
               </li>
               <li className="flex justify-between bg-white px-3 py-1.5">
-                link-purpose<span className="border-2 border-ink px-1">check</span>
+                link-vague<span className="border-2 border-ink px-1">check</span>
               </li>
               <li className="flex justify-between bg-white px-3 py-1.5">
-                31 more rules<span className="px-1.5">pass</span>
+                33 more rules<span className="px-1.5">pass</span>
               </li>
             </ul>
           </Step>
@@ -234,26 +234,26 @@ export function Home({ url, jurisdictions, error }: { url?: string; jurisdiction
           From a scan of a made-up outdoor shop page with grey prices, pale buttons and images without alt text. Two failures were enough to breach
           every law it was checked against.
         </SectionHead>
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <figure className="m-0 flex min-w-0 flex-col gap-3 lg:col-span-12">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
+          <figure className="m-0 flex min-w-0 flex-col gap-3">
             <img
               className="block h-auto w-full border-2 border-ink"
               src="/report-verdicts.webp"
-              width={1280}
-              height={525}
-              alt="Law verdicts: every law is marked breached for WCAG 1.1.1 and 1.4.3. Below, the counts of legal issues, failing elements, alerts to check and checks passed."
+              width={660}
+              height={512}
+              alt="Law verdicts for the United States: ADA Title II, ADA Title III, Section 508, Unruh Act, CA Gov. Code 11546.7 and HB21-1110 are each marked breached for WCAG 1.1.1 and 1.4.3."
               loading="lazy"
             />
             <figcaption className="text-[0.9375rem]">
-              <b>Verdicts first.</b> One cell per law, then the counts.
+              <b>Verdicts first.</b> One cell per law. This scan checked US law.
             </figcaption>
           </figure>
-          <figure className="m-0 flex min-w-0 flex-col gap-3 lg:col-span-8 lg:col-start-3">
+          <figure className="m-0 flex min-w-0 flex-col gap-3">
             <img
               className="block h-auto w-full border-2 border-ink"
               src="/report-pageview.webp"
-              width={1236}
-              height={768}
+              width={660}
+              height={425}
               alt="Page view: a screenshot of the shop page with numbered boxes on the two product images, the grey prices and the pale Add to cart and Sign up buttons."
               loading="lazy"
             />
