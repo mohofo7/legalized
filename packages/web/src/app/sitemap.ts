@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: 'https://legalized-web.vercel.app/', changeFrequency: 'weekly', priority: 1 }];
+  return [{ url: 'https://legalized.vercel.app/', changeFrequency: 'weekly', priority: 1 }];
 }
