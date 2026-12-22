@@ -33,7 +33,7 @@ Used at a desk, often before a launch, an audit, a procurement review or after a
 
 - Scans one page per run with axe-core in headless Chromium. Automated checks find only part of all barriers; the report must say so and is not legal advice.
 - Laws covered and their facts live in `packages/core/src/laws.ts` (checked December 2026).
-- Open source now, commercial later. *(inferred: no pricing, accounts or saved history yet)*
+- Source available (PolyForm Shield 1.0.0, no competing products), commercial later. *(inferred: no pricing, accounts or saved history yet)*
 
 ## Brand Commitments
 

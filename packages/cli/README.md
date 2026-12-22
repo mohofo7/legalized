@@ -50,4 +50,4 @@ The laws covered are listed in the [project README](https://github.com/mohofo7/l
 
 ## License
 
-MIT
+[PolyForm Shield 1.0.0](https://polyformproject.org/licenses/shield/1.0.0). You can use, change and share it, but not to provide a competing product. Versions up to 0.1.1 are MIT.
