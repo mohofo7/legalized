@@ -10,7 +10,7 @@ const description =
   'Scan a website and see which accessibility laws in the EU, US, Canada, UK, Australia, Norway, Switzerland and Japan it breaches, what failed, and how to fix it.';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://legalized-web.vercel.app'),
+  metadataBase: new URL('https://legalized.vercel.app'),
   title,
   description,
   keywords: ['accessibility checker', 'WCAG', 'European Accessibility Act', 'ADA', 'Section 508', 'AODA', 'EN 301 549', 'a11y audit'],
