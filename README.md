@@ -111,4 +111,6 @@ Set `LEGALIZED_CHROMIUM=/path/to/chrome` to use a specific Chromium binary. The 
 
 ## License
 
-[MIT](LICENSE). The bundled Archivo and JetBrains Mono fonts are under the SIL Open Font License 1.1 (texts in `packages/web/src/theme/fonts`). axe-core, which the scanner uses and the extension bundles, is under MPL 2.0.
+[PolyForm Shield 1.0.0](LICENSE): source available. You can use, change and share legalized, including at work, but you cannot use it to provide a product that competes with it, paid or free. That includes reselling it. Code published before this license change, including npm versions up to 0.1.1, stays under MIT.
+
+The bundled Archivo and JetBrains Mono fonts are under the SIL Open Font License 1.1 (texts in `packages/web/src/theme/fonts`). axe-core, which the scanner uses and the extension bundles, is under MPL 2.0.

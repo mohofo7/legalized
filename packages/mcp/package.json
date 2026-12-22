@@ -1,8 +1,8 @@
 {
   "name": "@legalized/mcp",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "MCP server: scan web pages for accessibility failures mapped to EU, US and Canadian law.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "bin": {
     "legalized-mcp": "dist/index.js"

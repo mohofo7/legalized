@@ -5,7 +5,7 @@
   "author": { "name": "mohofo7", "url": "https://github.com/mohofo7" },
   "homepage": "https://github.com/mohofo7/legalized",
   "repository": "https://github.com/mohofo7/legalized",
-  "license": "MIT",
+  "license": "LicenseRef-PolyForm-Shield-1.0.0",
   "keywords": ["accessibility", "a11y", "wcag", "ada", "eaa", "section-508", "aoda", "compliance"],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
