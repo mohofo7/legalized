@@ -51,7 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </p>
             <p className="m-0">{DISCLAIMER}</p>
           </div>
-          <p className="m-0 font-bold">legalized is open source under the MIT license.</p>
+          <p className="m-0 font-bold">legalized is source available under the PolyForm Shield license.</p>
         </footer>
         <Analytics />
       </body>

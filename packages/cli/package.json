@@ -2,7 +2,7 @@
   "name": "@legalized/cli",
   "version": "0.1.1",
   "description": "Command-line accessibility legal-compliance scanner.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "bin": {
     "legalized": "dist/index.js"

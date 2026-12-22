@@ -1,7 +1,7 @@
 {
   "name": "legalized",
   "private": true,
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "packageManager": "pnpm@10.28.0",
   "engines": { "node": ">=20" },
   "scripts": {
