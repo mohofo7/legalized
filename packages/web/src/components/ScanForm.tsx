@@ -61,7 +61,7 @@ export function ScanForm({ options, url, checked, error, site = false, idPrefix 
             autoComplete="url"
             spellCheck={false}
             required
-            className="min-w-0 flex-1 border-2 border-r-0 border-ink bg-white px-4 py-3 text-lg"
+            className="min-w-0 flex-1 scroll-mt-32 border-2 border-r-0 border-ink bg-white px-4 py-3 text-lg"
             placeholder="example.com"
             defaultValue={url}
             aria-invalid={error ? true : undefined}

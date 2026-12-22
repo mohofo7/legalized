@@ -14,7 +14,7 @@ Next.js (App Router, React server components) with Tailwind v4 through `@tailwin
 
 ## Home page
 
-5/7 hero with the scan form on paper and a sample verdict grid on the green lattice field, "What it's for", the scan schematic on the lattice, a real report showcase, issues versus alerts, the laws table, and an ink "Run it anywhere" section.
+Content stops at 1200px (`--container-page`); colored fields run edge to edge. The header's "Scan a site" is a plain link over the hero and a filled accent button after it, and on pages without a hero (`HeaderAction`). 5/7 hero (`hero-split`) with the scan form on paper and a sample verdict grid on the green lattice field, "What it's for", the scan schematic on the lattice, a real report showcase (two screenshots side by side, 2px ink border, nothing behind them), issues versus alerts, the laws table, and an ink "Run it anywhere" section.
 
 ## Whole-site scan
 

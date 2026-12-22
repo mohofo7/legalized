@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { Analytics } from '@vercel/analytics/next';
 import { DISCLAIMER } from '@legalized/core';
+import { HeaderAction } from '@/components/HeaderAction';
 import './globals.css';
 
 const title = 'legalized · Accessibility law checker';
@@ -33,11 +34,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <img src="/favicon.svg" alt="" width={32} height={32} />
             legalized
           </a>
-          <nav aria-label="Site" className="flex gap-6 text-[0.9375rem] font-semibold">
-            <a className="hidden no-underline hover:underline sm:inline" href="/#finds">What it finds</a>
-            <a className="no-underline hover:underline" href="/#laws">Laws covered</a>
-            <a className="hidden no-underline hover:underline sm:inline" href="/#plugins">Plugins</a>
-            <a className="no-underline hover:underline" href="https://github.com/mohofo7/legalized">Source code</a>
+          <nav aria-label="Site" className="flex items-center gap-6 text-[0.9375rem] font-semibold">
+            <a className="hidden no-underline hover:underline md:inline" href="/#finds">What it finds</a>
+            <a className="hidden no-underline hover:underline md:inline" href="/#laws">Laws covered</a>
+            <a className="hidden no-underline hover:underline md:inline" href="/#plugins">Plugins</a>
+            <a className="hidden no-underline hover:underline md:inline" href="https://github.com/mohofo7/legalized">Source code</a>
+            <HeaderAction />
           </nav>
         </header>
         <main id="main" tabIndex={-1}>
@@ -51,7 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </p>
             <p className="m-0">{DISCLAIMER}</p>
           </div>
-          <p className="m-0 font-bold">legalized is source available under the PolyForm Shield license.</p>
+          <p className="m-0 font-bold">legalized is <a href="https://github.com/mohofo7/legalized">source available</a> under the PolyForm Shield license.</p>
         </footer>
         <Analytics />
       </body>
