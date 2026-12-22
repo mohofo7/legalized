@@ -11,7 +11,7 @@ let server: Server;
 let base: string;
 beforeAll(async () => {
   const routes: Record<string, () => string> = {
-    '/': () => page('Home', '<a href="/about#team">Team</a> <a href="/old">Old</a> <a href="/feed">Feed</a> <a href="/gone">Gone</a> <a href="https://example.org/">Out</a> <a rel="nofollow" href="/logout">Log out</a>'),
+    '/': () => page('Home', '<a href="/about#team">Team</a> <a href="/old">Old</a> <a href="/feed">Feed</a> <a href="/gone">Gone</a> <a href="/installer">Get</a> <a href="https://example.org/">Out</a> <a rel="nofollow" href="/logout">Log out</a>'),
     '/about': () => page('About', '<button></button>'),
     '/blog/1': () => page('Post', '<img src="/a.png"><img src="/a.png">'),
     '/hidden': () => page('Hidden', '<p>Only in the sitemap</p>'),
@@ -19,12 +19,13 @@ beforeAll(async () => {
     '/index.xml': () => `<sitemapindex><sitemap><loc>${base}/pages.xml</loc></sitemap></sitemapindex>`,
     '/pages.xml': () => `<urlset><url><loc> ${base}/hidden?a=1&amp;b=2 </loc></url><url><loc><![CDATA[${base}/about]]></loc></url></urlset>`,
     '/feed': () => '<rss/>',
+    '/installer': () => 'binary',
   };
   server = createServer((req, res) => {
     const path = req.url!.split('?')[0]!.replace(/(.)\/$/, '$1');
     if (path === '/old') return void res.writeHead(301, { location: '/about' }).end();
     const body = routes[path]?.();
-    const type = path === '/feed' || path.endsWith('.xml') ? 'application/xml' : path.endsWith('.txt') ? 'text/plain' : 'text/html';
+    const type = path === '/installer' ? 'application/octet-stream' : path === '/feed' || path.endsWith('.xml') ? 'application/xml' : path.endsWith('.txt') ? 'text/plain' : 'text/html';
     res.writeHead(body ? 200 : 404, { 'content-type': type }).end(body ?? 'Not found');
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
@@ -49,6 +50,7 @@ describe('scanSite', () => {
     expect(r.site.skipped.map((s) => [new URL(s.url).pathname, s.reason]).sort()).toEqual([
       ['/feed', 'Not a web page (application/xml)'],
       ['/gone', 'HTTP 404'],
+      ['/installer', 'Not a web page (application/octet-stream)'],
     ]);
 
     const img = r.violations.find((v) => v.ruleId === 'image-alt')!;

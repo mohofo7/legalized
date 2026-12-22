@@ -33,7 +33,7 @@ export interface CrawlOptions {
   signal?: AbortSignal;
 }
 
-const NOT_A_PAGE = /\.(pdf|docx?|xlsx?|pptx?|od[tsp]|csv|zip|gz|tar|rar|7z|dmg|exe|apk|jpe?g|png|gif|webp|avif|svg|ico|mp[34]|m4[av]|mov|webm|ogg|wav|css|m?js|json|xml|rss|atom|txt|ics|woff2?)$/i;
+const NOT_A_PAGE = /\.(pdf|docx?|xlsx?|pptx?|od[tsp]|csv|zip|gz|tar|rar|7z|xz|bz2|dmg|pkg|msi|exe|deb|rpm|iso|apk|jpe?g|png|gif|webp|avif|svg|ico|mp[34]|m4[av]|mov|webm|ogg|wav|css|m?js|json|xml|rss|atom|txt|ics|woff2?)$/i;
 
 const siteHost = (u: URL) => u.host.replace(/^www\./, '');
 /** Same page regardless of scheme, "www.", trailing slash or #fragment. */

@@ -98,7 +98,10 @@ export async function scan(opts: ScanOptions): Promise<Report> {
         if (r.request().isNavigationRequest() && r.frame() === page.mainFrame())
           doc = { status: r.status(), challenge: r.headers()['cf-mitigated'] === 'challenge', type: r.headers()['content-type'] ?? '' };
       });
-      await page.goto(opts.url, { waitUntil: 'load', timeout });
+      await page.goto(opts.url, { waitUntil: 'load', timeout }).catch((e: Error) => {
+        if (/Download is starting/.test(e.message)) throw new ScanBlockedError(`${opts.url} is a file download, not a web page.`, 'application/octet-stream');
+        throw e;
+      });
       // Give client-rendered apps a moment to settle; don't fail if the network never goes idle.
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
       await assertRealPage(page, new URL(opts.url).host, () => doc);
