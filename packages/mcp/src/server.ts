@@ -44,7 +44,7 @@ function result(report: Report, format: 'markdown' | 'json' = 'markdown') {
 const fail = (e: unknown) => ({ content: [{ type: 'text' as const, text: `Scan failed: ${(e as Error).message}` }], isError: true });
 
 export function createServer(): McpServer {
-  const server = new McpServer({ name: 'legalized', version: '0.1.1' });
+  const server = new McpServer({ name: 'legalized', version: '0.2.0' });
   const summarySchema = {
     url: z.string(),
     lawsBreached: z.array(z.string()),
