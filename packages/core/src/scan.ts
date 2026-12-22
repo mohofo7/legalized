@@ -5,6 +5,8 @@ import { hostIsPrivate } from './network.js';
 import { ScanBlockedError, blockedMessage, detectBlock } from './blocked.js';
 import { collectAlerts, mapPage } from './page.js';
 import { buildReport, type Report, type ReportOptions } from './report.js';
+import { crawlSite, type CrawlOptions, type SiteReport } from './site.js';
+import { sitemapUrls } from './sitemap.js';
 
 export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
@@ -30,6 +32,13 @@ export interface ScanOptions extends ReportOptions {
    * failing element, headings, landmarks and keyboard focus order. Adds a few hundred KB to the report.
    */
   pageView?: boolean;
+  /** Also list where the page's links point (report.links), so a crawler can go on from here. */
+  links?: boolean;
+}
+
+export interface SiteScanOptions extends Omit<ScanOptions, 'url' | 'html' | 'pageView' | 'links'>, Omit<CrawlOptions, 'scanPage' | 'sitemap'> {
+  /** Page to start from. The scan covers its whole host, with and without "www.", but not other subdomains. */
+  url: string;
 }
 
 const MAX_SHOT_HEIGHT = 8000;
@@ -84,21 +93,27 @@ export async function scan(opts: ScanOptions): Promise<Report> {
     const timeout = opts.timeout ?? 30_000;
     if (opts.url) {
       // Track the latest main-document response: a bot check that clears navigates to the real page.
-      let doc: { status: number; challenge: boolean } | undefined;
+      let doc: { status: number; challenge: boolean; type: string } | undefined;
       page.on('response', (r) => {
         if (r.request().isNavigationRequest() && r.frame() === page.mainFrame())
-          doc = { status: r.status(), challenge: r.headers()['cf-mitigated'] === 'challenge' };
+          doc = { status: r.status(), challenge: r.headers()['cf-mitigated'] === 'challenge', type: r.headers()['content-type'] ?? '' };
       });
       await page.goto(opts.url, { waitUntil: 'load', timeout });
       // Give client-rendered apps a moment to settle; don't fail if the network never goes idle.
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
       await assertRealPage(page, new URL(opts.url).host, () => doc);
+      const type = doc?.type.split(';')[0];
+      if (type && !/html/i.test(type)) throw new ScanBlockedError(`${opts.url} is a file (${type}), not a web page.`, type);
     } else {
       await page.setContent(opts.html!, { waitUntil: 'load', timeout });
     }
     const results = await runAxe(page);
     const alerts = await page.evaluate(collectAlerts);
     const report = buildReport(results, { title: await page.title(), alerts }, opts);
+    if (opts.links)
+      report.links = await page.evaluate(() => [
+        ...new Set([...document.querySelectorAll<HTMLAnchorElement>('a[href]:not([rel~="nofollow"])')].map((a) => a.href).filter((h) => /^https?:/.test(h))),
+      ]);
     if (opts.pageView) {
       const els = [...report.violations, ...report.alerts].flatMap((i) => i.elements);
       const { boxes, ...map } = await page.evaluate(mapPage, els.map((e) => e.target));
@@ -113,5 +128,23 @@ export async function scan(opts: ScanOptions): Promise<Report> {
   } finally {
     await context.close();
     if (!opts.browser) await browser.close();
+  }
+}
+
+/** Find a site's pages from its sitemap and links, scan them, and merge the results into one report. */
+export async function scanSite({ url, maxPages, concurrency, onProgress, signal, ...page }: SiteScanOptions): Promise<SiteReport> {
+  const browser =
+    page.browser ?? (await chromium.launch({ executablePath: page.executablePath ?? process.env.LEGALIZED_CHROMIUM }));
+  try {
+    return await crawlSite(url, {
+      maxPages,
+      concurrency,
+      onProgress,
+      signal,
+      scanPage: (u) => scan({ ...page, browser, url: u, links: true }),
+      sitemap: (u) => sitemapUrls(u, page),
+    });
+  } finally {
+    if (!page.browser) await browser.close();
   }
 }

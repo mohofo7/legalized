@@ -9,6 +9,7 @@ const IMPACT_CLASS: Record<string, string> = {
   minor: 'text-ink/70 border-ink/40 border',
 };
 const nf = new Intl.NumberFormat('en');
+const pageCount = (n: number) => `${nf.format(n)} page${n === 1 ? '' : 's'}`;
 type El = Issue['elements'][number];
 
 const Element = ({ e }: { e: El }) => (
@@ -23,6 +24,18 @@ const Element = ({ e }: { e: El }) => (
       </p>
     )}
     {e.failureSummary && <p className="m-0 text-[0.9375rem] whitespace-pre-line">{e.failureSummary}</p>}
+    {e.pages && (
+      <details>
+        <summary className="cursor-pointer text-[0.9375rem] font-bold">On {pageCount(e.pages.length)}</summary>
+        <ul className="m-0 list-none p-0 font-mono text-[0.8125rem]">
+          {e.pages.map((p) => (
+            <li key={p} className="py-1 break-all">
+              <a href={p}>{p}</a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    )}
   </li>
 );
 
@@ -34,6 +47,7 @@ export function IssueItem({ v, n, idPrefix }: { v: Issue | Alert; n: number; idP
   const shown = v.elements.slice(0, 5);
   const rest = v.elements.slice(5);
   const count = `${nf.format(v.elements.length)} element${v.elements.length === 1 ? '' : 's'}`;
+  const pages = new Set(v.elements.flatMap((e) => e.pages ?? [])).size;
   return (
     <li className="issue scroll-mt-24 border-b-2 border-ink py-8 target:bg-accent/5" id={id}>
       <article aria-labelledby={`${id}-t`} className="grid gap-4 lg:grid-cols-12 lg:gap-8">
@@ -57,7 +71,10 @@ export function IssueItem({ v, n, idPrefix }: { v: Issue | Alert; n: number; idP
               )}
             </>
           )}
-          <span className="text-[0.875rem] text-ink/70">{count}</span>
+          <span className="text-[0.875rem] text-ink/70">
+            {count}
+            {pages > 0 && ` on ${pageCount(pages)}`}
+          </span>
         </div>
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-10">
           <h3 id={`${id}-t`} className="m-0 text-title">
@@ -117,7 +134,7 @@ export function IssueItem({ v, n, idPrefix }: { v: Issue | Alert; n: number; idP
           </dl>
           <details className="group border-t-2 border-ink">
             <summary className="cursor-pointer py-2 font-bold">
-              Where on the page <span className="font-normal text-ink/70">({nf.format(v.elements.length)})</span>
+              Where on the {pages ? 'site' : 'page'} <span className="font-normal text-ink/70">({nf.format(v.elements.length)})</span>
             </summary>
             <ol className="m-0 list-none p-0">
               {shown.map((e, i) => (

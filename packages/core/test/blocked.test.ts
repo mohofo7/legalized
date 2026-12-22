@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { chromium, type Browser } from 'playwright';
-import { scan, ScanBlockedError } from '../src/index.js';
+import { detectBlock, scan, ScanBlockedError } from '../src/index.js';
 
 const CHALLENGE = `<!doctype html><html lang="en"><head><title>Just a moment...</title></head><body>
 <h1>shop.test</h1><h2>Performing security verification</h2><p>This website uses a security service to protect against malicious bots.</p>
@@ -53,4 +53,11 @@ it('refuses to report on an HTTP error page', async () => {
   const err = await scan({ url: `${origin}/missing`, browser }).catch((e) => e);
   expect(err.by).toBe('HTTP 404');
   expect(err.message).toMatch(/answered with HTTP 404 instead of the page/);
+});
+
+it('knows the Fastly challenge page', async () => {
+  const page = await browser.newPage();
+  await page.setContent('<!doctype html><html lang="en"><title>Client Challenge</title><body></body></html>');
+  expect(await page.evaluate(detectBlock)).toBe('Fastly');
+  await page.close();
 });

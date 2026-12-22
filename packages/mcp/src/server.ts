@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { JURISDICTION_CODES, LAWS, WCAG, lawsForCriterion, scan, toMarkdown, type Jurisdiction, type Report } from '@legalized/core';
+import { DEFAULT_MAX_PAGES, JURISDICTION_CODES, LAWS, WCAG, lawsForCriterion, scan, scanSite, toMarkdown, type Jurisdiction, type Report } from '@legalized/core';
 import { chromium, type Browser } from 'playwright';
 import { z } from 'zod';
 
@@ -34,6 +34,7 @@ function result(report: Report, format: 'markdown' | 'json' = 'markdown') {
     legalIssues: report.violations.filter((v) => !v.bestPractice).length,
     failingElements: report.violations.filter((v) => !v.bestPractice).reduce((n, v) => n + v.elements.length, 0),
     alerts: report.summary.alerts,
+    ...(report.site && { pagesScanned: report.site.pages.length, pagesFound: report.site.found, pagesNotTested: report.site.skipped.length }),
   };
   return {
     content: [{ type: 'text' as const, text: format === 'json' ? JSON.stringify(report, null, 2) : toMarkdown(report) }],
@@ -67,6 +68,45 @@ export function createServer(): McpServer {
       try {
         const u = /^https?:\/\//i.test(url) ? url : `https://${url}`;
         return result(await scan({ url: u, jurisdictions: jurisdictions as Jurisdiction[] | undefined, browser: await getBrowser() }), format);
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    'scan_site',
+    {
+      title: 'Scan a whole website for accessibility law breaches',
+      description:
+        'Find a site\'s pages from its links and sitemap, run the same checks as scan_url on each, and return one merged report: an element that is identical on many pages, such as a shared header, counts once and lists its pages. Takes several seconds per page. Covers one host, not its subdomains or pages behind a login.',
+      inputSchema: {
+        url: z.string().describe('http(s) URL of the site, e.g. http://localhost:3000'),
+        max_pages: z.number().int().min(1).max(200).optional().describe(`Most pages to scan. Default ${DEFAULT_MAX_PAGES}. On larger sites pages are spread over different sections.`),
+        jurisdictions: Jurisdictions,
+        format: Format,
+      },
+      outputSchema: { ...summarySchema, pagesScanned: z.number(), pagesFound: z.number(), pagesNotTested: z.number() },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ url, max_pages, jurisdictions, format }, { signal, sendNotification, _meta }) => {
+      const progressToken = _meta?.progressToken;
+      try {
+        return result(
+          await scanSite({
+            url: /^https?:\/\//i.test(url) ? url : `https://${url}`,
+            maxPages: max_pages,
+            jurisdictions: jurisdictions as Jurisdiction[] | undefined,
+            browser: await getBrowser(),
+            signal,
+            // Clients that ask for progress also use it to keep a long call from timing out.
+            onProgress: (p) => {
+              if (progressToken !== undefined)
+                sendNotification({ method: 'notifications/progress', params: { progressToken, progress: p.scanned, total: p.planned, message: p.url } }).catch(() => {});
+            },
+          }),
+          format,
+        );
       } catch (e) {
         return fail(e);
       }

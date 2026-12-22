@@ -7,7 +7,7 @@ description: Use when building or changing web UI, before shipping a page, or wh
 
 The `legalized` MCP server scans pages with axe-core and maps every failure to WCAG 2.2 and to the laws it breaches in the EU, US (federal, California, Colorado), Canada, UK, Australia, Norway, Switzerland and Japan.
 
-Tools: `scan_url`, `scan_html`, `list_laws`, `explain_criterion`. Both scan tools take optional `jurisdictions` (`eu`, `us`, `ca`, `uk`, `au`, `no`, `ch`, `jp`); pass the markets the product serves when you know them.
+Tools: `scan_url`, `scan_site` (whole site, one merged report), `scan_html`, `list_laws`, `explain_criterion`. The scan tools take optional `jurisdictions` (`eu`, `us`, `ca`, `uk`, `au`, `no`, `ch`, `jp`); pass the markets the product serves when you know them.
 
 ## When you change UI
 

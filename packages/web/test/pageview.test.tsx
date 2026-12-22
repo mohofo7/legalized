@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { chromium, type Browser } from 'playwright';
-import { scan } from '@legalized/core';
+import { mergeReports, scan } from '@legalized/core';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Report } from '../src/components/Report';
 
@@ -26,4 +26,19 @@ it('renders the page view with issue and alert markers, structure and order laye
   expect(html).toMatch(/<dt[^>]*>How to check<\/dt>/);
   // Strict CSP: no inline styles or scripts.
   expect(html).not.toMatch(/\sstyle=|<style|<script(?! src)/);
+});
+
+it('renders a whole-site report: pages, where each element is, and what was not tested', async () => {
+  const one = await scan({ html: PAGE, browser });
+  const site = mergeReports(
+    [{ ...one, url: 'https://shop.com/' }, { ...one, url: 'https://shop.com/sale' }],
+    { skipped: [{ url: 'https://shop.com/gone', reason: 'HTTP 404' }], found: 9 },
+  );
+  const html = renderToStaticMarkup(<Report report={site} jurisdictions={['EU']} json="blob:x" />);
+  expect(html).toContain('2 of 9 pages found were scanned');
+  expect(html).toContain('href="/report?url=https%3A%2F%2Fshop.com%2Fsale&amp;j=eu"');
+  expect(html).toMatch(/<summary[^>]*>On 2 pages<\/summary>/);
+  expect(html).toMatch(/shop\.com\/gone.*HTTP 404/);
+  expect(html).toContain('href="blob:x"');
+  expect(html).not.toMatch(/\sstyle=/);
 });

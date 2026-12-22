@@ -11,11 +11,13 @@ Audit a site against accessibility law with the `legalized` MCP tools and write 
 
 - **Start URL**: the URL the user gave, else the running dev server (check `package.json` scripts and common ports 3000, 5173, 4321, 8080). If nothing is running and no URL was given, ask.
 - **Markets**: which laws matter depends on where the product is sold and who runs it. Use what the user said; else infer from the code (locales, currency, a `.gov` or `.eu` domain) and say what you assumed. Pass them as `jurisdictions`.
-- **Pages**: pick up to 10 pages that cover every template, not every URL. Always include the home page, a content page, a form (sign-in, sign-up, contact, search), and any checkout or account flow. Find them from the router (`app/`, `pages/`, `routes/`), `sitemap.xml`, or the links in the home page's navigation. Pages behind a login need a running dev server with a seeded session, or the browser extension; say which pages you could not reach.
+- **Pages**: pick pages that cover every template, not every URL. Always include the home page, a content page, a form (sign-in, sign-up, contact, search), and any checkout or account flow. Find them from the router (`app/`, `pages/`, `routes/`), `sitemap.xml`, or the links in the home page's navigation. Pages behind a login need a running dev server with a seeded session, or the browser extension; say which pages you could not reach.
 
 ## 2. Scan
 
-Call `scan_url` on each page with `format: "json"` when you need to merge results, otherwise the default Markdown. If your agent can run subagents, give batches of pages to the `a11y-auditor` agent and merge what they return.
+If the pages are reachable by links or a sitemap, call `scan_site` once: it finds the pages, scans them and merges the results, so skip step 3. Set `max_pages` to cover every template. Then call `scan_url` on any page from your list it missed.
+
+If `scan_site` is not available or you need exact pages, call `scan_url` on each page with `format: "json"` when you need to merge results, otherwise the default Markdown. If your agent can run subagents, give batches of pages to the `a11y-auditor` agent and merge what they return.
 
 A scan that fails (timeout, bot wall, blocked private address) is a finding to report, not a reason to stop.
 

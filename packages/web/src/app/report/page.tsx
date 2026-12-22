@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { cache } from 'react';
 import { Home } from '@/components/Home';
 import { Report } from '@/components/Report';
+import { SiteScan } from '@/components/SiteScan';
 import type { Report as ScanReport } from '@legalized/core';
 import { parseQuery, runScan, type Parsed } from '@/lib/scan';
 
@@ -26,14 +27,25 @@ const scanQuery = cache(async (query: string): Promise<Result> => {
     return { error: (e as Error).message, url: params.get('url') ?? '' };
   }
   try {
-    return { q, report: await runScan(q, true) };
+    return { q, report: await runScan(q, { pageView: true }) };
   } catch (e) {
     return { error: (e as Error).message, url: params.get('url') ?? '', q };
   }
 });
+/** ?scope=site: the browser scans the site page by page, so nothing is scanned here. Bad input falls through to the error page. */
+function siteQuery(sp: Awaited<Search>): Parsed | null {
+  if (sp.scope !== 'site') return null;
+  try {
+    return parseQuery(toParams(sp));
+  } catch {
+    return null;
+  }
+}
 const once = (sp: Awaited<Search>) => scanQuery(toParams(sp).toString());
 
 export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
+  const site = siteQuery(await searchParams);
+  if (site) return { title: `Whole-site scan · ${new URL(site.url).host} · legalized`, robots: { index: false } };
   const r = await once(await searchParams);
   if (!('report' in r)) return { title: 'Scan failed · legalized' };
   const host = new URL(r.report.url).host;
@@ -42,6 +54,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
 }
 
 export default async function ReportPage({ searchParams }: { searchParams: Search }) {
+  const site = siteQuery(await searchParams);
+  if (site) return <SiteScan {...site} />;
   const r = await once(await searchParams);
   if (!('report' in r)) return <Home url={r.url} jurisdictions={r.q?.jurisdictions} error={r.error} />;
   return <Report report={r.report} jurisdictions={r.q.jurisdictions} />;
