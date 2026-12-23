@@ -1,9 +1,11 @@
 import type { LawResult, Report as ScanReport, SiteInfo } from '@legalized/core';
+import { PACK_KINDS, regulatorPack, type PackKind } from '@legalized/core/pack';
 import { JURISDICTIONS, JURISDICTION_CODES, type Jurisdiction } from '@legalized/core/laws';
 import { jurisdictionOptions, reportQuery, toCodes } from '@/lib/options';
 import { IssueItem } from './IssueItem';
 import { LawFilter } from './LawFilter';
 import { PageView } from './PageView';
+import { RegulatorPack } from './RegulatorPack';
 import { Readiness } from './Readiness';
 import { ScanForm } from './ScanForm';
 import { SectionHead } from './SectionHead';
@@ -93,6 +95,9 @@ export function Report({ report: r, jurisdictions, json }: { report: ScanReport;
   } catch {}
   const qs = reportQuery(r.url, jurisdictions);
   const groups = JURISDICTION_CODES.filter((j) => r.laws.some((l) => l.jurisdiction === j));
+  const packs = (Object.keys(PACK_KINDS) as PackKind[])
+    .filter((k) => !PACK_KINDS[k].law || r.laws.some((l) => l.id === PACK_KINDS[k].law))
+    .map((kind) => ({ kind, ...regulatorPack(r, kind) }));
   const lawOptions = r.laws.map((l): [string, string] => [l.id, l.region ? `${l.shortName} (${l.region})` : l.shortName]);
 
   return (
@@ -114,6 +119,10 @@ export function Report({ report: r, jurisdictions, json }: { report: ScanReport;
             ·{' '}
             <a href={json ?? `/api/scan?${qs}`} download={`legalized-${host}.json`} className="font-bold text-ink">
               Download JSON
+            </a>{' '}
+            ·{' '}
+            <a href="#pack-title" className="font-bold text-ink">
+              Documents for regulators
             </a>
           </p>
         </div>
@@ -216,6 +225,8 @@ export function Report({ report: r, jurisdictions, json }: { report: ScanReport;
       </section>
 
       {r.readiness && <Readiness r={r.readiness} anchors={anchors} />}
+
+      <RegulatorPack packs={packs} host={host} site={!!r.site} />
 
       <section className="border-b-2 border-ink px-page py-10 lg:py-12" aria-labelledby="lawd-title">
         <SectionHead id="lawd-title" title="About these laws" />

@@ -18,6 +18,7 @@ export {
 export { LAWS, JURISDICTIONS, JURISDICTION_CODES, lawCovers, lawsForCriterion, type Law, type NextStandard, type Jurisdiction } from './laws.js';
 export { WCAG, inConformanceTarget, scFromAxeTag, type SuccessCriterion, type WcagLevel, type WcagVersion } from './wcag.js';
 export { READINESS_LABEL, readinessSummary, type Readiness, type ReadinessItem } from './readiness.js';
+export { regulatorPack, fillBlocks, textParts, blocksToMarkdown, blocksToHtml, PACK_KINDS, type Pack, type PackKind, type PackDetails, type Block } from './pack.js';
 export { FIXES } from './fixes.js';
 export { isPrivateAddress, hostIsPrivate } from './network.js';
 export { toMarkdown, onPages, type MarkdownOptions } from './markdown.js';
