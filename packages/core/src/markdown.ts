@@ -1,4 +1,5 @@
 import { READINESS_LABEL, readinessSummary, type Readiness } from './readiness.js';
+import { keyboardSummary } from './keyboard-rules.js';
 import type { Alert, FailingElement, Issue, Report, SiteInfo } from './report.js';
 
 export interface MarkdownOptions {
@@ -97,6 +98,7 @@ export function toMarkdown(r: Report, opts: MarkdownOptions = {}): string {
         `| ${l.shortName} | ${l.region ? `${l.jurisdiction}/${l.region}` : l.jurisdiction} | ${l.status === 'fail' ? '**Breached**' : 'No automated failures'} | ${l.failingCriteria.join(', ')} |`,
     ),
     ...(r.site ? siteMd(r.site) : []),
+    ...(r.keyboard ? ['', `**Keyboard test:** ${keyboardSummary(r.keyboard, !!r.site)}`] : []),
     '',
     `## Issues that breach a law (${legal.length})`,
     legal.length ? legal.map((v, i) => issueMd(v, i + 1, max)).join('\n\n') : 'None found by automated checks.',

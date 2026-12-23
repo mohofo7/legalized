@@ -1,10 +1,11 @@
 import axe from 'axe-core';
 import type { AxeResults } from 'axe-core';
 import { chromium, type Browser } from 'playwright';
+import { testKeyboard } from './keyboard.js';
 import { hostIsPrivate } from './network.js';
 import { ScanBlockedError, blockedMessage, detectBlock } from './blocked.js';
-import { collectAlerts, mapPage } from './page.js';
-import { buildReport, type Report, type ReportOptions } from './report.js';
+import { collectAlerts, mapPage, type Box } from './page.js';
+import { buildReport, type PageView, type Report, type ReportOptions } from './report.js';
 import { crawlSite, type CrawlOptions, type SiteReport } from './site.js';
 import { sitemapUrls } from './sitemap.js';
 
@@ -112,20 +113,32 @@ export async function scan(opts: ScanOptions): Promise<Report> {
     }
     const results = await runAxe(page);
     const alerts = await page.evaluate(collectAlerts);
-    const report = buildReport(results, { title: await page.title(), alerts }, opts);
-    if (opts.links)
-      report.links = await page.evaluate(() => [
+    const title = await page.title();
+    const links =
+      opts.links &&
+      (await page.evaluate(() => [
         ...new Set([...document.querySelectorAll<HTMLAnchorElement>('a[href]:not([rel~="nofollow"])')].map((a) => a.href).filter((h) => /^https?:/.test(h))),
-      ]);
+      ]));
+    // The keyboard test scrolls and can open menus, so everything else about the page is recorded first.
+    const boxes = new Map<string, Box>();
+    let view: PageView | undefined;
     if (opts.pageView) {
-      const els = [...report.violations, ...report.alerts].flatMap((i) => i.elements);
-      const { boxes, ...map } = await page.evaluate(mapPage, els.map((e) => e.target));
-      els.forEach((e, i) => boxes[i] && (e.box = boxes[i]!));
+      const targets = [...[...results.violations, ...results.incomplete].flatMap((r) => r.nodes.map((n) => n.target.map(String))), ...alerts.flatMap((a) => a.nodes.map((n) => n.target))];
+      const { boxes: found, ...map } = await page.evaluate(mapPage, targets);
+      targets.forEach((t, i) => found[i] && boxes.set(JSON.stringify(t), found[i]!));
       const width = page.viewportSize()!.width;
       const height = Math.min(map.height, MAX_SHOT_HEIGHT);
       await page.evaluate(() => scrollTo(0, 0));
       const shot = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true, clip: { x: 0, y: 0, width, height } });
-      report.page = { ...map, width, height, screenshot: `data:image/jpeg;base64,${shot.toString('base64')}` };
+      view = { ...map, width, height, screenshot: `data:image/jpeg;base64,${shot.toString('base64')}` };
+    }
+    const keyboard = await testKeyboard(page);
+    const report = buildReport(results, { title, alerts, keyboard, page: view }, opts);
+    if (links) report.links = links;
+    for (const e of [...report.violations, ...report.alerts].flatMap((i) => i.elements)) {
+      const box = view && (boxes.get(JSON.stringify(e.target)) ?? e.box);
+      if (box) e.box = box;
+      else delete e.box;
     }
     return report;
   } finally {

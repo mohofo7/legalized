@@ -51,12 +51,13 @@ An element with identical markup on several pages counts once, with its `pages`.
 The report has:
 
 - `laws`: one entry per law, with `status` (`fail` or `no-automated-failures`) and the failing WCAG criteria.
-- `violations`: proven failures from axe-core. Each names the WCAG criterion, every law it breaches, the failing elements and how to fix it.
+- `violations`: proven failures from axe-core and the keyboard test. Each names the WCAG criterion, every law it breaches, the failing elements and how to fix it.
 - `alerts`: likely barriers a person must check by hand, with how to check them. Alerts never change a law verdict.
+- `keyboard`: how far the keyboard test got. `scan()` presses Tab through the page (up to 8 seconds and 300 stops) and reports controls Tab cannot reach, places focus gets stuck and focus that cannot be seen. If `finished` is false, `stoppedBy` says why: an open `dialog`, the `limit`, or an `error`. It never presses Enter, so it does not test whether controls work, and it does not go into iframes.
 
 ## Other entry points
 
-- `runAxe(page)` runs on any open Playwright page. `buildReport(axeResults)` builds a report without a browser.
+- `runAxe(page)` runs on any open Playwright page, and so does `testKeyboard(page)`; run it last, because it moves focus and scrolls. `buildReport(axeResults)` builds a report without a browser.
 - `crawlSite(url, { scanPage })` and `mergeReports(reports)` (also `@legalized/core/site`) crawl and merge with your own page scanner, in Node or a browser.
 - `toMarkdown(report)` (also `@legalized/core/markdown`) renders a report as Markdown.
 - `LAWS`, `JURISDICTIONS`, `WCAG`, `lawsForCriterion('1.4.3')` give the law and WCAG data for your own use.

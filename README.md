@@ -4,7 +4,7 @@ Scan a website for accessibility failures and see which laws they breach in the 
 
 Two kinds of findings:
 
-- **Issues** are proven failures (axe-core). Each names the WCAG criterion and every law it breaches.
+- **Issues** are proven failures, from axe-core and a real keyboard test that presses Tab through the page to find controls it cannot reach, places focus gets stuck and focus you cannot see. Each names the WCAG criterion and every law it breaches.
 - **Alerts** are likely barriers a person must check by hand: checks axe could not decide, plus legalized's own pattern checks (vague link text, file-name alt text, video captions, text styled like a heading, mouse-only controls, linked PDFs and more). Each says how to check it and which laws are at stake. Alerts never change a law verdict.
 
 The report site and the browser extension also show a **page view**: the page with every issue and alert marked on it, plus structure (landmarks, headings), keyboard order and contrast views. On the report site the findings sit beside the page: pick one to see it on the screenshot, or a mark to read its fix.

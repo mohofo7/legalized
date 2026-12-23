@@ -59,7 +59,7 @@ export function createServer(): McpServer {
     {
       title: 'Scan a web page for accessibility law breaches',
       description:
-        'Load a URL in headless Chromium, run axe-core WCAG 2.2 checks, and report which accessibility laws each failure breaches in the EU, US (federal, California, Colorado), Canada, UK, Australia, Norway, Switzerland and Japan, with the failing elements and how to fix each, plus alerts: likely barriers a person must check by hand, with how to verify them. For EU laws it also says how ready the page is for the coming standard, EN 301 549 V4.1.1 (WCAG 2.2). Works with localhost dev servers. Automated checks find only part of all barriers.',
+        'Load a URL in headless Chromium, run axe-core WCAG 2.2 checks, press Tab through the page to find controls the keyboard cannot reach, keyboard traps and invisible focus, and report which accessibility laws each failure breaches in the EU, US (federal, California, Colorado), Canada, UK, Australia, Norway, Switzerland and Japan, with the failing elements and how to fix each, plus alerts: likely barriers a person must check by hand, with how to verify them. For EU laws it also says how ready the page is for the coming standard, EN 301 549 V4.1.1 (WCAG 2.2). Works with localhost dev servers. Automated checks find only part of all barriers.',
       inputSchema: { url: z.string().describe('http(s) URL, e.g. http://localhost:3000/checkout'), jurisdictions: Jurisdictions, format: Format },
       outputSchema: summarySchema,
       annotations: { readOnlyHint: true, openWorldHint: true },

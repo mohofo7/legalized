@@ -271,7 +271,7 @@ export function Home({ url, jurisdictions, error }: { url?: string; jurisdiction
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-7">
             <h3 className="m-0 mb-1 text-title">Issues</h3>
-            <p className="m-0 mb-6 text-[0.9375rem]">Proven failures from axe-core. Each names the WCAG criterion and every law it breaches.</p>
+            <p className="m-0 mb-6 text-[0.9375rem]">Proven failures from axe-core and a real keyboard test. Each names the WCAG criterion and every law it breaches.</p>
             <ul className="m-0 grid list-none grid-cols-1 gap-[2px] border-2 border-ink bg-ink p-0 sm:grid-cols-2">
               {ISSUE_EXAMPLES.map((i) => (
                 <li key={i.rule} className="flex min-w-0 flex-col gap-3 bg-paper p-4 sm:last:odd:col-span-2">

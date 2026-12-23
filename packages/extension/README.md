@@ -25,4 +25,4 @@ To publish, zip the contents of `dist/` and upload to the Chrome Web Store and a
 
 Tests: `pnpm --filter @legalized/extension test` also loads the built extension into real headless Chromium and drives the popup and page view end to end. It needs full Chromium (`npx playwright install chromium`) or `LEGALIZED_CHROME=/path/to/chrome`.
 
-Limits: scans the top frame only (not iframes); browsers block extensions on their own pages and the Web Store.
+Limits: does not run the keyboard test, because browsers do not let an extension press Tab without a debugging permission; scans the top frame only (not iframes); browsers block extensions on their own pages and the Web Store.

@@ -18,6 +18,8 @@ export {
 export { LAWS, JURISDICTIONS, JURISDICTION_CODES, lawCovers, lawsForCriterion, type Law, type NextStandard, type Jurisdiction } from './laws.js';
 export { WCAG, inConformanceTarget, scFromAxeTag, type SuccessCriterion, type WcagLevel, type WcagVersion } from './wcag.js';
 export { READINESS_LABEL, readinessSummary, type Readiness, type ReadinessItem } from './readiness.js';
+export { testKeyboard } from './keyboard.js';
+export { KEYBOARD_RULES, keyboardSummary, type KeyboardResult, type KeyboardRule, type KeyboardRun } from './keyboard-rules.js';
 export { FIXES } from './fixes.js';
 export { isPrivateAddress, hostIsPrivate } from './network.js';
 export { toMarkdown, onPages, type MarkdownOptions } from './markdown.js';
