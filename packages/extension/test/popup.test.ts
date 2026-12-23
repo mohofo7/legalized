@@ -23,6 +23,7 @@ it('scans the active tab and renders verdicts, issues and fixes', async () => {
   await page.addInitScript(() => {
     const w = window as any;
     w.chrome = {
+      storage: { session: { get: async () => ({}) }, onChanged: { addListener() {} } },
       tabs: { query: async () => [{ id: 1, url: 'https://ext.test/popup.html', title: 'Fixture' }] },
       scripting: {
         executeScript: async (o: any) => {

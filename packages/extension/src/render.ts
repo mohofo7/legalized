@@ -1,5 +1,6 @@
+import { onPages } from '@legalized/core/markdown';
 import { READINESS_LABEL, readinessSummary, type Readiness } from '@legalized/core/readiness';
-import type { Alert, Issue, LawResult, Report } from '@legalized/core/report';
+import type { Alert, Issue, LawResult, Report, SiteInfo } from '@legalized/core/report';
 
 type Child = Node | string | null | undefined | false;
 
@@ -15,8 +16,8 @@ const JUR: Record<string, string> = { EU: 'EU', US: 'US', CA: 'Canada', UK: 'UK'
 const IMPACT: Record<string, string> = { critical: 'Critical', serious: 'Serious', moderate: 'Moderate', minor: 'Minor' };
 
 export interface RenderHooks {
-  /** Outline and scroll to an element in the scanned page. */
-  highlight(target: string[]): void;
+  /** Outline and scroll to an element in the scanned page. Left out when that page is no longer open. */
+  highlight?(target: string[]): void;
   /** Copy text to the clipboard. */
   copy(text: string): Promise<void>;
   markdown(): string;
@@ -45,11 +46,13 @@ function issue(v: Issue | Alert, hooks: RenderHooks): HTMLElement {
         'li',
         {},
         h('code', { class: 'selector' }, sel),
-        (() => {
-          const b = h('button', { type: 'button', class: 'link' }, 'Show on page');
-          b.addEventListener('click', () => hooks.highlight(e.target));
-          return b;
-        })(),
+        hooks.highlight &&
+          (() => {
+            const b = h('button', { type: 'button', class: 'link' }, 'Show on page');
+            b.addEventListener('click', () => hooks.highlight!(e.target));
+            return b;
+          })(),
+        e.pages ? h('p', { class: 'small' }, onPages(e, 5, 'step')) : null,
         h('pre', { class: 'snippet' }, h('code', {}, e.html)),
         alert && 'source' in v && v.source === 'heuristic' && e.failureSummary ? h('p', { class: 'muted small' }, e.failureSummary) : null,
       ),
@@ -116,6 +119,30 @@ function readiness(r: Readiness): HTMLElement {
   );
 }
 
+/** The steps of a journey, then what could not be checked. */
+function steps(s: SiteInfo): HTMLElement {
+  return h(
+    'section',
+    { 'aria-labelledby': 's-title' },
+    h('h2', { id: 's-title' }, `Steps checked (${s.pages.length})`),
+    h('p', { class: 'muted small' }, 'An element that is the same on several steps, such as a shared header, counts once in the lists below.'),
+    h(
+      'table',
+      { class: 'steps-table' },
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Step'), h('th', { scope: 'col' }, 'Legal issues'), h('th', { scope: 'col' }, 'Alerts'))),
+      h(
+        'tbody',
+        {},
+        ...s.pages.map((p) =>
+          h('tr', {}, h('th', { scope: 'row' }, p.step ?? p.title, h('span', { class: 'address' }, p.url)), h('td', p.legalIssues ? { class: 'has' } : {}, String(p.legalIssues)), h('td', {}, String(p.alerts))),
+        ),
+      ),
+    ),
+    s.skipped.length ? h('h3', {}, `Not checked (${s.skipped.length})`) : null,
+    s.skipped.length ? h('ul', { class: 'skipped' }, ...s.skipped.map((p) => h('li', {}, h('strong', {}, p.url), ` ${p.reason}`))) : null,
+  );
+}
+
 export function renderReport(r: Report, hooks: RenderHooks): HTMLElement {
   const legal = r.violations.filter((v) => !v.bestPractice);
   const advisory = r.violations.filter((v) => v.bestPractice);
@@ -147,6 +174,7 @@ export function renderReport(r: Report, hooks: RenderHooks): HTMLElement {
       h('ul', { class: 'verdicts' }, ...r.laws.map(verdict)),
       h('p', { class: 'muted small' }, '“No automated failures” is not a pass. Test with a keyboard and a screen reader too.'),
     ),
+    r.site ? steps(r.site) : null,
     h(
       'section',
       { 'aria-labelledby': 'i-title' },
