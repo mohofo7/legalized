@@ -1,6 +1,6 @@
 {
   "name": "@legalized/extension",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Browser extension: check the page you are on against accessibility law in the EU, US, Canada, UK, Australia, Norway, Switzerland and Japan.",
   "license": "SEE LICENSE IN LICENSE",

@@ -24,7 +24,7 @@ const USES = [
   { title: 'Before a launch', body: 'Scan the whole site, or the pages that matter, and fix what breaks the law before anyone else finds it.' },
   { title: 'After a demand letter', body: 'See which laws a page breaches, with the WCAG criterion and the element for each failure.' },
   { title: 'In CI', body: 'The CLI exits with 1 when any law is breached, so a build can fail on it.' },
-  { title: 'Behind a login', body: 'The browser extension checks the open tab, and the MCP server hands reports to coding agents.' },
+  { title: 'Behind a login', body: 'The browser extension checks the open tab, or every step of a checkout, and the MCP server hands reports to coding agents.' },
 ];
 
 // The Claude Code and Codex plugin (plugins/legalized in the repo).

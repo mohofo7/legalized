@@ -1,10 +1,9 @@
-import type { AxeResults } from 'axe-core';
-import { detectBlock } from '@legalized/core/blocked';
-import { collectAlerts, type RawAlert } from '@legalized/core/page';
-import { buildReport, type Issue, type Report } from '@legalized/core/report';
+import type { Issue, Report } from '@legalized/core/report';
 import type { OverlayItem } from './overlay.js';
 import { toMarkdown } from '@legalized/core/markdown';
-import { renderReport } from './render.js';
+import { getJourney, plural, sitePattern, type ToBackground } from './journey.js';
+import { h, renderReport } from './render.js';
+import { scanTab } from './scan-tab.js';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const status = $('status');
@@ -24,21 +23,7 @@ async function scan(): Promise<void> {
   try {
     const tab = await activeTab();
     const target = { tabId: tab.id! };
-    const [block] = await chrome.scripting.executeScript({ target, func: detectBlock });
-    if (block?.result)
-      throw new Error(`This tab shows a bot check from ${block.result as string}, not the page. Complete the check, then scan again.`);
-    await chrome.scripting.executeScript({ target, files: ['axe.min.js'] });
-    const [res] = await chrome.scripting.executeScript({
-      target,
-      // Runs in the page: plain JS only, no closures over popup scope.
-      func: async (tags: string[]) => {
-        const axe = (window as unknown as { axe: { run: (ctx: Document, o: object) => Promise<unknown> } }).axe;
-        return JSON.parse(JSON.stringify(await axe.run(document, { runOnly: { type: 'tag', values: tags } })));
-      },
-      args: [['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']],
-    });
-    const [heur] = await chrome.scripting.executeScript({ target, func: collectAlerts });
-    const report: Report = buildReport(res!.result as AxeResults, { title: tab.title, alerts: heur!.result as RawAlert[] });
+    const report = await scanTab(tab.id!);
     const items = overlayItems(report);
     const overlay = async (on: boolean) => {
       if (on) await chrome.scripting.executeScript({ target, files: ['overlay.js'] });
@@ -119,3 +104,72 @@ function overlayItems(r: Report): OverlayItem[] {
 }
 
 button.addEventListener('click', () => void scan());
+
+// Checkout check. The background script runs it, because this popup closes as soon as the person clicks the page.
+const box = $('journey');
+
+async function ask(msg: ToBackground): Promise<void> {
+  const res = (await chrome.runtime.sendMessage(msg)) as { error?: string } | undefined;
+  if (res?.error) status.textContent = res.error;
+}
+
+/** Start or go on in the open tab, and ask for access to its site so the check survives moves between its subdomains. */
+async function run(type: 'start' | 'check'): Promise<void> {
+  try {
+    const tab = await activeTab();
+    status.textContent = '';
+    // The browser may close this popup to ask the question, so the work is handed over first.
+    const done = ask({ type, tabId: tab.id! });
+    // Without the permission the check still follows the tab on this address.
+    if (/^https?:/.test(tab.url!)) await chrome.permissions.request({ origins: [sitePattern(tab.url!)] }).catch(() => false);
+    await done;
+  } catch (e) {
+    status.textContent = (e as Error).message;
+  }
+}
+
+const action = (label: string, cls: string, onClick: () => void) => {
+  const b = h('button', { type: 'button', class: cls }, label);
+  b.addEventListener('click', onClick);
+  return b;
+};
+
+async function renderJourney(): Promise<void> {
+  const j = await getJourney();
+  const title = h('h2', { id: 'j-title' }, 'Check a whole checkout');
+  if (!j || j.done) {
+    box.replaceChildren(
+      title,
+      h('p', {}, 'Go through a purchase as a customer would. Every page, pop-up and form step is checked, also behind a login, and you get one report.'),
+      h('p', { class: 'muted small' }, 'Use a test order, or stop before you pay. The check never clicks or types for you.'),
+      h(
+        'div',
+        { class: 'actions' },
+        action('Start checkout check', 'secondary', () => void run('start')),
+        j?.steps.length ? action('Open last report', 'link', () => void chrome.tabs.create({ url: chrome.runtime.getURL('journey.html') })) : null,
+      ),
+    );
+    return;
+  }
+  const blocked = j.skipped.some((s) => s.blockedTab !== undefined);
+  box.replaceChildren(
+    h('h2', { id: 'j-title' }, `Checkout check running: ${plural(j.steps.length, 'step')} checked`),
+    blocked
+      ? h('p', { class: 'fix' }, 'The purchase moved to a page this extension may not read yet. Select “Check this step” to allow it.')
+      : h('p', {}, 'Go on with the purchase. If a step is missing below, show it on the page and select “Check this step”.'),
+    h('ol', { class: 'steps' }, ...j.steps.map((s) => h('li', {}, s.name, h('span', { class: 'muted' }, ` ${plural(s.report.violations.filter((v) => !v.bestPractice).length, 'legal issue')}`)))),
+    h('p', { class: 'muted small' }, j.skipped.length ? `Not checked: ${j.skipped.length}. The report lists them.` : ''),
+    h(
+      'div',
+      { class: 'actions' },
+      action('Check this step', 'secondary', () => void run('check')),
+      j.steps.length ? action('Finish and see report', 'primary', () => void ask({ type: 'finish' })) : null,
+      action('Discard', 'link', () => void ask({ type: 'discard' })),
+    ),
+  );
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'session' && changes.journey) void renderJourney();
+});
+void renderJourney();

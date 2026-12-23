@@ -165,9 +165,9 @@ export async function crawlSite(start: string, opts: CrawlOptions): Promise<Site
 }
 
 /** Merge one kind of finding across pages: one entry per rule, one element per distinct piece of markup. */
-function mergeIssues<T extends Issue>(pages: { url: string; issues: T[] }[]): T[] {
+function mergeIssues<T extends Issue>(pages: { where: string; issues: T[] }[]): T[] {
   const rules = new Map<string, { issue: T; elements: Map<string, FailingElement & { pages: string[] }> }>();
-  for (const { url, issues } of pages) {
+  for (const { where, issues } of pages) {
     for (const issue of issues) {
       const rule = rules.get(issue.ruleId) ?? { issue, elements: new Map() };
       rules.set(issue.ruleId, rule);
@@ -179,8 +179,8 @@ function mergeIssues<T extends Issue>(pages: { url: string; issues: T[] }[]): T[
         nth.set(e.html, n);
         const key = `${n} ${e.html}`;
         const known = rule.elements.get(key);
-        if (known) known.pages.push(url);
-        else rule.elements.set(key, { ...e, pages: [url] });
+        if (known) known.pages.push(where);
+        else rule.elements.set(key, { ...e, pages: [where] });
       }
     }
   }
@@ -190,12 +190,12 @@ function mergeIssues<T extends Issue>(pages: { url: string; issues: T[] }[]): T[
   }));
 }
 
-/** Combine page reports from one site. A law is breached if any page breaches it. */
-export function mergeReports(reports: Report[], { skipped = [], found = reports.length }: Partial<Omit<SiteInfo, 'pages'>> = {}): SiteReport {
+/** Combine page reports from one site or one journey. A law is breached if any page breaches it. */
+export function mergeReports(reports: Report[], { skipped = [], found = reports.length, journey }: Partial<Omit<SiteInfo, 'pages'>> = {}): SiteReport {
   const first = reports[0];
   if (!first) throw new Error('No pages to merge');
-  const violations = mergeIssues(reports.map((r) => ({ url: r.url, issues: r.violations }))).sort(byImpact);
-  const alerts: Alert[] = mergeIssues(reports.map((r) => ({ url: r.url, issues: r.alerts }))).sort(byLawsThenImpact);
+  const violations = mergeIssues(reports.map((r) => ({ where: r.step ?? r.url, issues: r.violations }))).sort(byImpact);
+  const alerts: Alert[] = mergeIssues(reports.map((r) => ({ where: r.step ?? r.url, issues: r.alerts }))).sort(byLawsThenImpact);
   const laws = LAWS.filter((l) => first.laws.some((x) => x.id === l.id));
   return {
     url: first.url,
@@ -209,11 +209,13 @@ export function mergeReports(reports: Report[], { skipped = [], found = reports.
       pages: reports.map((r) => ({
         url: r.url,
         title: r.title,
+        ...(r.step && { step: r.step }),
         legalIssues: r.violations.filter((v) => !v.bestPractice).length,
         alerts: r.alerts.length,
       })),
       skipped,
       found,
+      ...(journey && { journey }),
     },
     disclaimer: first.disclaimer,
   };

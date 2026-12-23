@@ -99,7 +99,7 @@ Helper agents: `a11y-auditor` and `a11y-reviewer` (read-only), `a11y-fixer`. In 
 - [`@legalized/core`](packages/core): the engine. `scan({ url })` or `scan({ html })` returns a `Report`; `scanSite({ url })` does the same for a whole site; `buildReport(axeResults)` works without a browser; `runAxe(page)` runs on any open Playwright page. `scan({ pageView: true })` adds a screenshot with element positions, headings, landmarks and focus order. Laws and WCAG data are exported for reuse.
 - [`@legalized/cli`](packages/cli): the `legalized` command.
 - [`packages/web`](packages/web): the report website, a Next.js (React) app on Vercel. `pnpm --filter @legalized/web dev` runs it locally.
-- [`packages/extension`](packages/extension): Chrome/Edge/Firefox extension that checks the open tab, including pages behind a login.
+- [`packages/extension`](packages/extension): Chrome/Edge/Firefox extension that checks the open tab, including pages behind a login. Its checkout check follows you through a purchase and gives one report for every step.
 - [`@legalized/mcp`](packages/mcp): MCP server for coding agents, used by the [plugins](#plugins-for-coding-agents).
 
 ## Development
