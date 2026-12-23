@@ -46,5 +46,8 @@ it('renders a whole-site report: pages, where each element is, and what was not 
   expect(html).toMatch(/<summary[^>]*>On 2 pages<\/summary>/);
   expect(html).toMatch(/shop\.com\/gone.*HTTP 404/);
   expect(html).toContain('href="blob:x"');
+  expect(html).toContain('Documents for regulators');
+  expect(html).toMatch(/<option value="eaa"[^>]*>EU online shops/);
+  expect(html).toContain('<mark>[TO CONFIRM: organization name]</mark>');
   expect(html).not.toMatch(/\sstyle=/);
 });

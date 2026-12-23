@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildReport, crawlSite, scanSite, sitemapUrls, toMarkdown, type Report } from '../src/index.js';
+import { buildReport, crawlSite, mergeReports, scan, scanSite, sitemapUrls, toMarkdown, type Report } from '../src/index.js';
 
 const HEADER = '<header><a href="/"><img src="/logo.png"></a> <a href="/about/">About</a> <a href="/blog/1">Blog</a> <a href="/brochure.pdf">PDF</a></header>';
 const page = (title: string, body: string) =>
@@ -129,4 +129,16 @@ describe('crawlSite', () => {
     });
     expect(r.site.pages).toHaveLength(1);
   });
+});
+
+it('merges the steps of a journey by step name, because steps can share an address', async () => {
+  const cart = { ...(await scan({ html: page('Checkout', '') })), step: '1. Cart' };
+  const pay = { ...(await scan({ html: page('Checkout', '<button></button>') })), step: '2. Payment' };
+  const r = mergeReports([cart, pay], { journey: true });
+  expect(r.site.pages.map((p) => p.step)).toEqual(['1. Cart', '2. Payment']);
+  expect(r.violations.find((v) => v.ruleId === 'image-alt')!.elements).toMatchObject([{ pages: ['1. Cart', '2. Payment'] }]);
+  const md = toMarkdown(r);
+  expect(md).toContain('(journey, 2 steps)');
+  expect(md).toContain('## Steps checked (2)');
+  expect(md).toContain('On 1 step: 2. Payment');
 });

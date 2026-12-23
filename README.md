@@ -11,6 +11,15 @@ The report site and the browser extension also show a **page view**: the page wi
 
 > Automated testing finds only part of all accessibility barriers. A clean scan does not prove legal compliance, and this tool is not legal advice.
 
+## Documents for regulators
+
+The report site and the MCP server (`regulator_pack`) turn a scan into two drafts:
+
+- **Accessibility statement**, to publish: service information for the European Accessibility Act, the EU model statement for public bodies, the GOV.UK model, or a general one.
+- **Problems and repair plan**, for the regulator and your team: what is inaccessible, where, how serious it is, how it will be fixed and by when.
+
+What a scan cannot know stays a marked `[TO CONFIRM: ...]` blank, and a draft never claims full compliance. They are drafts to review, not legal advice.
+
 ## Quick start
 
 ```sh
@@ -89,7 +98,7 @@ codex plugin add legalized@legalized
 | `a11y-fix` | Fixes failures at the source and proves it with a rescan |
 | `a11y-review` | Reviews a diff for what scans miss: keyboard, focus, ARIA, forms, motion |
 | `a11y-ci` | Adds a `legalized scan` gate to CI |
-| `a11y-statement` | Drafts an accessibility statement (WAD, EAA, PSBAR, ACA, AODA) from scan results |
+| `a11y-statement` | Drafts an accessibility statement and a repair plan for the regulator from scan results |
 | `a11y-laws` | Says which laws apply, what they require and by when |
 
 Helper agents: `a11y-auditor` and `a11y-reviewer` (read-only), `a11y-fixer`. In Claude Code each skill is also a command (`/legalized:a11y-audit https://example.com`); in Codex call it with `$legalized:a11y-audit`. Codex setup for the helper agents, and guides for Cursor, VS Code, Windsurf and other MCP clients, are in [`plugins/`](plugins).
@@ -99,7 +108,7 @@ Helper agents: `a11y-auditor` and `a11y-reviewer` (read-only), `a11y-fixer`. In 
 - [`@legalized/core`](packages/core): the engine. `scan({ url })` or `scan({ html })` returns a `Report`; `scanSite({ url })` does the same for a whole site; `buildReport(axeResults)` works without a browser; `runAxe(page)` runs on any open Playwright page. `scan({ pageView: true })` adds a screenshot with element positions, headings, landmarks and focus order. Laws and WCAG data are exported for reuse.
 - [`@legalized/cli`](packages/cli): the `legalized` command.
 - [`packages/web`](packages/web): the report website, a Next.js (React) app on Vercel. `pnpm --filter @legalized/web dev` runs it locally.
-- [`packages/extension`](packages/extension): Chrome/Edge/Firefox extension that checks the open tab, including pages behind a login.
+- [`packages/extension`](packages/extension): Chrome/Edge/Firefox extension that checks the open tab, including pages behind a login. Its checkout check follows you through a purchase and gives one report for every step.
 - [`@legalized/mcp`](packages/mcp): MCP server for coding agents, used by the [plugins](#plugins-for-coding-agents).
 
 ## Development

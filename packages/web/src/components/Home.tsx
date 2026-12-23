@@ -24,7 +24,7 @@ const USES = [
   { title: 'Before a launch', body: 'Scan the whole site, or the pages that matter, and fix what breaks the law before anyone else finds it.' },
   { title: 'After a demand letter', body: 'See which laws a page breaches, with the WCAG criterion and the element for each failure.' },
   { title: 'In CI', body: 'The CLI exits with 1 when any law is breached, so a build can fail on it.' },
-  { title: 'Behind a login', body: 'The browser extension checks the open tab, and the MCP server hands reports to coding agents.' },
+  { title: 'Behind a login', body: 'The browser extension checks the open tab, or every step of a checkout, and the MCP server hands reports to coding agents.' },
 ];
 
 // The Claude Code and Codex plugin (plugins/legalized in the repo).
@@ -34,7 +34,7 @@ const PLUGIN_SKILLS = [
   { name: 'a11y-fix', body: 'Finds each failing element in the source, fixes it at the root and proves it with a rescan.' },
   { name: 'a11y-review', body: 'Reviews a diff for what scans miss: keyboard, focus, ARIA patterns, forms, motion.' },
   { name: 'a11y-ci', body: 'Adds a legalized scan to CI, so a build fails when a law is breached.' },
-  { name: 'a11y-statement', body: 'Drafts an accessibility statement for WAD, EAA, PSBAR, ACA or AODA from real scan results.' },
+  { name: 'a11y-statement', body: 'Drafts an accessibility statement and a repair plan for the regulator from real scan results.' },
   { name: 'a11y-laws', body: 'Answers which laws apply to a product, what they require and by when.' },
 ];
 const PLUGIN_AGENTS = [

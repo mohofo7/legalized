@@ -24,7 +24,7 @@ export interface FailingElement {
   contrast?: { ratio: number; required: number; foreground: string; background: string };
   /** Position in the page (document CSS px), when the scan captured a page view. */
   box?: Box;
-  /** In a whole-site report: the pages this same element appears on. */
+  /** In a whole-site report: the pages this same element appears on. In a journey report: the steps. */
   pages?: string[];
 }
 
@@ -73,6 +73,8 @@ export interface LawResult extends LawRef {
 export interface SitePage {
   url: string;
   title: string;
+  /** In a journey report: the step's name, e.g. "3. Payment". */
+  step?: string;
   /** Issues on this page that breach a law. */
   legalIssues: number;
   alerts: number;
@@ -84,6 +86,8 @@ export interface SiteInfo {
   skipped: { url: string; reason: string }[];
   /** Distinct pages discovered on the site, including those over the page limit. */
   found: number;
+  /** The pages are the steps of one journey, such as a checkout, in the order they were taken. Steps can share an address. */
+  journey?: boolean;
 }
 
 export interface Report {
@@ -113,7 +117,9 @@ export interface Report {
   page?: PageView;
   /** Link targets on the page, when the scan was asked for links. */
   links?: string[];
-  /** Present in a whole-site report. */
+  /** In a journey: this step's name. mergeReports uses it instead of the address to say where an element is. */
+  step?: string;
+  /** Present in a whole-site or journey report. */
   site?: SiteInfo;
   disclaimer: string;
 }

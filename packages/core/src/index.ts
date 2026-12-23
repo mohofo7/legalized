@@ -20,6 +20,7 @@ export { WCAG, inConformanceTarget, scFromAxeTag, type SuccessCriterion, type Wc
 export { READINESS_LABEL, readinessSummary, type Readiness, type ReadinessItem } from './readiness.js';
 export { testKeyboard } from './keyboard.js';
 export { KEYBOARD_RULES, keyboardSummary, type KeyboardResult, type KeyboardRule, type KeyboardRun } from './keyboard-rules.js';
+export { regulatorPack, fillBlocks, textParts, blocksToMarkdown, blocksToHtml, PACK_KINDS, type Pack, type PackKind, type PackDetails, type Block } from './pack.js';
 export { FIXES } from './fixes.js';
 export { isPrivateAddress, hostIsPrivate } from './network.js';
 export { toMarkdown, onPages, type MarkdownOptions } from './markdown.js';

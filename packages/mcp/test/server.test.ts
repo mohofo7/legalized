@@ -16,7 +16,7 @@ const text = (r: any) => r.content[0].text as string;
 describe('legalized MCP server', () => {
   it('lists tools', async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['explain_criterion', 'list_laws', 'scan_html', 'scan_site', 'scan_url']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['explain_criterion', 'list_laws', 'regulator_pack', 'scan_html', 'scan_site', 'scan_url']);
   });
 
   it('scan_html reports failures, laws and fixes', async () => {
@@ -48,6 +48,12 @@ describe('legalized MCP server', () => {
       expect(r.structuredContent).toMatchObject({ pagesScanned: 2, pagesFound: 2, pagesNotTested: 0 });
       expect(text(r)).toContain('On 2 pages: ');
       expect(seen).toEqual([1, 2]);
+
+      const pack: any = await client.callTool({ name: 'regulator_pack', arguments: { url, kind: 'eaa', organization: 'Shop BV' } });
+      expect(pack.content).toHaveLength(2);
+      expect(text(pack)).toMatch(/^Shop BV is committed/m);
+      expect(text(pack)).toContain('[TO CONFIRM: email, phone or contact form]');
+      expect(pack.content[1].text).toMatch(/\| 1 \| Images must have alternative text/);
     } finally {
       site.close();
     }

@@ -39,6 +39,10 @@
       "types": "./dist/keyboard-rules.d.ts",
       "default": "./dist/keyboard-rules.js"
     },
+    "./pack": {
+      "types": "./dist/pack.d.ts",
+      "default": "./dist/pack.js"
+    },
     "./laws": {
       "types": "./dist/laws.d.ts",
       "default": "./dist/laws.js"
