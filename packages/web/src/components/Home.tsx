@@ -234,31 +234,31 @@ export function Home({ url, jurisdictions, error }: { url?: string; jurisdiction
           From a scan of a made-up outdoor shop page with grey prices, pale buttons and images without alt text. Two failures were enough to breach
           every law it was checked against.
         </SectionHead>
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
-          <figure className="m-0 flex min-w-0 flex-col gap-3">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+          <figure className="m-0 flex min-w-0 flex-col gap-3 lg:col-span-7">
+            <img
+              className="block h-auto w-full border-2 border-ink"
+              src="/report-pageview.webp"
+              width={1200}
+              height={750}
+              alt="The report: a list of findings on the left with the color contrast issue open, and on the right the shop page with numbered red boxes on the product images, the grey prices and the pale Add to cart and Sign up buttons."
+              loading="lazy"
+            />
+            <figcaption className="text-[0.9375rem]">
+              <b>The page and its findings, side by side.</b> Pick an issue to see it on the page, or a mark to read its fix.
+            </figcaption>
+          </figure>
+          <figure className="m-0 flex min-w-0 flex-col gap-3 lg:col-span-5">
             <img
               className="block h-auto w-full border-2 border-ink"
               src="/report-verdicts.webp"
-              width={660}
-              height={512}
+              width={700}
+              height={542}
               alt="Law verdicts for the United States: ADA Title II, ADA Title III, Section 508, Unruh Act, CA Gov. Code 11546.7 and HB21-1110 are each marked breached for WCAG 1.1.1 and 1.4.3."
               loading="lazy"
             />
             <figcaption className="text-[0.9375rem]">
-              <b>Verdicts first.</b> One cell per law. This scan checked US law.
-            </figcaption>
-          </figure>
-          <figure className="m-0 flex min-w-0 flex-col gap-3">
-            <img
-              className="block h-auto w-full border-2 border-ink"
-              src="/report-pageview.webp"
-              width={660}
-              height={425}
-              alt="Page view: a screenshot of the shop page with numbered boxes on the two product images, the grey prices and the pale Add to cart and Sign up buttons."
-              loading="lazy"
-            />
-            <figcaption className="text-[0.9375rem]">
-              <b>Then the page view.</b> Each numbered box links to its issue and the fix.
+              <b>Then the verdicts.</b> One cell per law. This scan checked US law.
             </figcaption>
           </figure>
         </div>
