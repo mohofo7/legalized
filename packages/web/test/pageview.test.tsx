@@ -25,6 +25,7 @@ it('renders the page view with issue and alert markers, structure and order laye
   expect(html).toContain('Ready for EN\u00a0301\u00a0549\u00a0V4.1.1?');
   expect(html).toMatch(/<h3 id="alerts-title"[^>]*>Alerts: check by hand<\/h3>/);
   expect(html).toMatch(/<dt[^>]*>How to check<\/dt>/);
+  expect(html).toContain('Pressed Tab through the page and landed on 2 elements.');
   // Every mark leads to a finding in the list.
   const ids = [...html.matchAll(/ id="((?:issue|bp|alert)-\d+)"/g)].map((m) => m[1]);
   expect(new Set(ids).size).toBe(ids.length);

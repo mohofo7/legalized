@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { blocksToHtml, blocksToMarkdown, buildReport, fillBlocks, mergeReports, regulatorPack, type PackKind, type Report } from '../src/index.js';
+import { blocksToHtml, blocksToMarkdown, buildReport, fillBlocks, KEYBOARD_RULES, mergeReports, regulatorPack, type PackKind, type Report } from '../src/index.js';
 
 const rule = (id: string, impact: string | null, tags: string[], help: string) => ({
   id, impact, tags, help, description: help, helpUrl: 'https://example.org',
@@ -22,6 +22,14 @@ it('lists only what the chosen law requires, in plain words', () => {
   expect(md(r, 'psbar', 'statement')).toContain('partially compliant with WCAG 2.2 Level AA');
   expect(md(r, 'eaa', 'plan')).toMatch(/\| critical \| Makes it impossible[^|]*\| 1 \|/);
   expect(md(r, 'eaa', 'plan')).toMatch(/\| serious \|[^|]*\| 0 \|/);
+});
+
+it('describes everything the keyboard test can prove in plain words', () => {
+  const findings = Object.keys(KEYBOARD_RULES).map((id) => ({ id, nodes: [{ target: ['x'], html: '<x>' }] }));
+  const axe = { url: 'https://shop.com/', timestamp: '2026-12-23T10:00:00Z', testEngine: { name: 'axe-core', version: '4.11.0' }, violations: [], incomplete: [], passes: [] } as never;
+  const text = md(buildReport(axe, { keyboard: { stops: 1, finished: true, findings } }), 'eaa', 'statement');
+  for (const id of ['2.1.1', '2.1.2', '2.4.7']) expect(text).toContain(`WCAG ${id}`);
+  expect(text).not.toContain('does not meet the requirement');
 });
 
 it('never claims compliance when the scan finds nothing', () => {

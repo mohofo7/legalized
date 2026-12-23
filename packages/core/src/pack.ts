@@ -57,7 +57,7 @@ const BLANK: Record<keyof PackDetails, string> = {
   fixBy: todo('date when everything is fixed'),
 };
 
-/** What a visitor runs into when a criterion fails, in plain words. Every criterion axe-core tests at A and AA is here. */
+/** What a visitor runs into when a criterion fails, in plain words. Every criterion that axe-core and the keyboard test cover at A and AA is here. */
 const BARRIERS: Record<string, string> = {
   '1.1.1': 'Some images or icons have no text description, so people who use a screen reader do not know what they show.',
   '1.2.1': 'Some audio has no transcript, so deaf people cannot follow it.',
@@ -71,11 +71,13 @@ const BARRIERS: Record<string, string> = {
   '1.4.4': 'Some pages block zooming, so people with low vision cannot enlarge the text.',
   '1.4.12': 'Some text spacing cannot be changed, which makes reading harder for people with dyslexia or low vision.',
   '2.1.1': 'Some content cannot be reached or operated with a keyboard.',
+  '2.1.2': 'In some places keyboard focus gets stuck, so people who use a keyboard cannot reach the rest of the page.',
   '2.2.1': 'Some pages reload or move on by themselves, so people who need more time can lose their place.',
   '2.2.2': 'Some content moves or blinks and cannot be paused, which makes the page hard to use for people with attention difficulties.',
   '2.4.1': 'Some pages have no way to skip repeated content, so keyboard users must step through it on every page.',
   '2.4.2': 'Some pages have no clear title, so people who use a screen reader cannot tell which page they are on.',
   '2.4.4': 'Some links do not say where they go when read out by a screen reader.',
+  '2.4.7': 'Some buttons, links or fields do not show when they have keyboard focus, so people who use a keyboard cannot see where they are.',
   '2.5.3': 'Some buttons or links have a different name in the code than on the screen, so people who use voice control cannot activate them by name.',
   '2.5.8': 'Some buttons or links are too small or too close together, so people with limited dexterity may press the wrong one.',
   '3.1.1': 'Some pages do not state their language, so a screen reader may read them with the wrong pronunciation.',
@@ -205,7 +207,7 @@ export function regulatorPack(r: Report, kind: PackKind): Pack {
         ]
       : []),
     ...(issues.length
-      ? [{ note: 'The impact levels come from axe-core, which rates each kind of problem in general. Raise a level when the problem blocks a key step, such as paying, and lower it when it does not get in the way.' }]
+      ? [{ note: 'The impact levels are general ratings for each kind of problem. Raise a level when the problem blocks a key step, such as paying, and lower it when it does not get in the way.' }]
       : []),
     { h: 1, text: 'Accessibility problems and repair plan' },
     {

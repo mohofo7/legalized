@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { DEFAULT_MAX_PAGES, JURISDICTION_CODES, READINESS_LABEL, onPages, readinessSummary, scan, scanSite, type FailingElement, type Jurisdiction, type Report } from '@legalized/core';
+import { DEFAULT_MAX_PAGES, JURISDICTION_CODES, READINESS_LABEL, keyboardSummary, onPages, readinessSummary, scan, scanSite, type FailingElement, type Jurisdiction, type Report } from '@legalized/core';
 
 const HELP = `Usage: legalized scan <url> [options]
 
@@ -34,6 +34,8 @@ function printText(r: Report): void {
       `(critical ${s.byImpact.critical}, serious ${s.byImpact.serious}, moderate ${s.byImpact.moderate}, minor ${s.byImpact.minor}). ` +
       `${s.alerts} alerts to check by hand.\n`,
   );
+
+  if (r.keyboard) out.push(`Keyboard test: ${keyboardSummary(r.keyboard, !!r.site)}\n`);
 
   if (r.site) {
     out.push(`PAGES (${r.site.pages.length} of ${r.site.found} found)`);

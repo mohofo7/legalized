@@ -1,6 +1,7 @@
 import type { AxeResults, ImpactValue, NodeResult, Result } from 'axe-core';
 import { ALERT_RULES, AXE_VERIFY } from './alerts.js';
 import { FIXES } from './fixes.js';
+import { KEYBOARD_RULES, type KeyboardResult, type KeyboardRun } from './keyboard-rules.js';
 import { LAWS, lawCovers, type Jurisdiction, type Law } from './laws.js';
 import type { Box, PageMap, RawAlert } from './page.js';
 import { readiness, type Readiness } from './readiness.js';
@@ -110,6 +111,8 @@ export interface Report {
   violations: Issue[];
   /** Things a person must check by hand: undecided axe checks plus heuristic pattern checks. */
   alerts: Alert[];
+  /** How far the keyboard test got. Its findings are in violations and alerts. */
+  keyboard?: KeyboardResult;
   /** Present when the scan was asked for a page view (screenshot plus structure). */
   page?: PageView;
   /** Link targets on the page, when the scan was asked for links. */
@@ -174,9 +177,36 @@ function heuristicAlert(a: RawAlert, laws: Law[]): Alert | null {
     wcag,
     laws: breached,
     bestPractice: breached.length === 0,
-    elements: a.nodes.map((n) => ({ target: n.target, html: n.html, failureSummary: n.note ?? '' })),
+    elements: a.nodes.map((n) => ({ target: n.target, html: n.html, failureSummary: n.note ?? '', ...(n.box && { box: n.box }) })),
     source: 'heuristic',
   };
+}
+
+function keyboardIssue(a: RawAlert, laws: Law[]): Issue | null {
+  const rule = KEYBOARD_RULES[a.id];
+  if (!rule) return null;
+  const wcag = rule.wcag.map((id) => WCAG[id]!);
+  const breached = lawRefs(laws, wcag);
+  return {
+    ruleId: a.id,
+    impact: rule.impact,
+    title: rule.title,
+    description: rule.description,
+    fix: rule.fix,
+    helpUrl: wcag[0]!.url,
+    wcag,
+    laws: breached,
+    bestPractice: breached.length === 0,
+    // Same shape as axe's summaries: a heading line, then the reason.
+    elements: a.nodes.map((n) => ({ target: n.target, html: n.html, failureSummary: `Keyboard test:\n  ${n.note ?? ''}`, ...(n.box && { box: n.box }) })),
+  };
+}
+
+/** The same rule can come from two checks: put its elements together. */
+function joinAlerts(list: RawAlert[]): RawAlert[] {
+  const rules = new Map<string, RawAlert>();
+  for (const a of list) rules.set(a.id, { id: a.id, nodes: [...(rules.get(a.id)?.nodes ?? []), ...a.nodes] });
+  return [...rules.values()];
 }
 
 export const byImpact = (a: Issue, b: Issue) =>
@@ -234,14 +264,15 @@ export function verdicts(laws: Law[], violations: Issue[], alerts: Alert[], pass
 /** Turn raw axe results into a legal-compliance report. Pure: no browser needed. */
 export function buildReport(
   axe: AxeResults,
-  meta: { title?: string; /** From collectAlerts() run in the page. */ alerts?: RawAlert[]; page?: PageView } = {},
+  meta: { title?: string; /** From collectAlerts() run in the page. */ alerts?: RawAlert[]; /** From testKeyboard(). */ keyboard?: KeyboardRun; page?: PageView } = {},
   opts: ReportOptions = {},
 ): Report {
   const laws = opts.jurisdictions ? LAWS.filter((l) => opts.jurisdictions!.includes(l.jurisdiction)) : LAWS;
-  const violations = axe.violations.map((r) => toIssue(r, laws)).sort(byImpact);
+  const { findings = [], ...keyboard } = meta.keyboard ?? {};
+  const violations = [...axe.violations.map((r) => toIssue(r, laws)), ...findings.map((f) => keyboardIssue(f, laws)).filter((v): v is Issue => v !== null)].sort(byImpact);
   const alerts: Alert[] = [
     ...axe.incomplete.map((r): Alert => ({ ...toIssue(r, laws), verify: AXE_VERIFY[r.id] ?? `Check by hand: ${r.help}.`, source: 'axe' })),
-    ...(meta.alerts ?? []).map((a) => heuristicAlert(a, laws)).filter((a): a is Alert => a !== null),
+    ...joinAlerts([...(meta.alerts ?? []), ...findings]).map((a) => heuristicAlert(a, laws)).filter((a): a is Alert => a !== null),
   ].sort(byLawsThenImpact);
 
   return {
@@ -252,6 +283,7 @@ export function buildReport(
     ...verdicts(laws, violations, alerts, axe.passes.length),
     violations,
     alerts,
+    ...(meta.keyboard && { keyboard: keyboard as KeyboardResult }),
     ...(meta.page && { page: meta.page }),
     disclaimer: DISCLAIMER,
   };

@@ -294,7 +294,8 @@ export function PageView({ page: p, title, legal, practice, alerts, laws }: { pa
           <div className="pv-pane pv-pane-order">
             <h3 className="m-0 mb-1 text-title">Tab order</h3>
             <p className="m-0 mb-4 text-[0.9375rem]">
-              {nf.format(p.focusOrder.length)} elements receive keyboard focus, in this order. Check the order follows the visual layout.
+              {nf.format(p.focusOrder.length)} elements can take keyboard focus, in this order. Check the order follows the visual layout. Controls that Tab could not
+              reach, or where focus got stuck or could not be seen, are listed under Issues and Alerts.
             </p>
             <ol className="pv-rows">
               {p.focusOrder.map((f, i) => (

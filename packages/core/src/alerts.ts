@@ -12,7 +12,7 @@ export interface AlertRule {
   wcag: string[];
 }
 
-/** Heuristic alerts collected in the page by collectAlerts(). */
+/** Heuristic alerts collected in the page by collectAlerts() and by the keyboard test. */
 export const ALERT_RULES: Record<string, AlertRule> = {
   'alt-suspicious': {
     title: 'Alternative text looks like a file name or placeholder',
@@ -97,6 +97,24 @@ export const ALERT_RULES: Record<string, AlertRule> = {
     description: 'This element has a click handler but is not a link, button or form control, so it may not receive keyboard focus or respond to Enter or Space.',
     verify: 'Tab to it and press Enter and Space. If it cannot be reached or does nothing, use a <button> (or <a href> for navigation) instead.',
     wcag: ['2.1.1', '4.1.2'],
+  },
+  'keyboard-skipped': {
+    title: 'Control that the Tab key skips',
+    description: 'We pressed Tab through the page and this visible control never got focus. That is fine only if keyboard users can do the same thing another way.',
+    verify: 'Do what this control does using only the keyboard. If you cannot, remove tabindex="-1", or use a real <button> or <a href>.',
+    wcag: ['2.1.1'],
+  },
+  'keyboard-trap-exit': {
+    title: 'Tab does not leave this part of the page',
+    description: 'We pressed Tab and focus stayed here. There may be another way out, but people must be told about it.',
+    verify: 'Tab to it and try to leave using only the keyboard. If no key works, it is a keyboard trap. If a key other than Tab or Shift+Tab is needed, say so next to the control, or let Tab leave.',
+    wcag: ['2.1.2'],
+  },
+  'focus-obscured': {
+    title: 'Focused element is hidden behind a fixed bar or banner',
+    description: 'When Tab reaches this element, something that stays on screen, such as a cookie banner or sticky header, covers all of it.',
+    verify: 'Tab to it. If you cannot see any part of it, add scroll-padding to the page as tall as the bar, or let people dismiss the banner before they reach the content.',
+    wcag: ['2.4.11'],
   },
   'hover-not-keyboard': {
     title: 'Content that may appear only on mouse hover',

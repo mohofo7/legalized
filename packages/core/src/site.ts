@@ -196,6 +196,8 @@ export function mergeReports(reports: Report[], { skipped = [], found = reports.
   if (!first) throw new Error('No pages to merge');
   const violations = mergeIssues(reports.map((r) => ({ where: r.step ?? r.url, issues: r.violations }))).sort(byImpact);
   const alerts: Alert[] = mergeIssues(reports.map((r) => ({ where: r.step ?? r.url, issues: r.alerts }))).sort(byLawsThenImpact);
+  const tested = reports.flatMap((r) => r.keyboard ?? []);
+  const stoppedBy = tested.find((k) => k.stoppedBy)?.stoppedBy;
   const laws = LAWS.filter((l) => first.laws.some((x) => x.id === l.id));
   return {
     url: first.url,
@@ -205,6 +207,7 @@ export function mergeReports(reports: Report[], { skipped = [], found = reports.
     ...verdicts(laws, violations, alerts, reports.reduce((n, r) => n + r.summary.passes, 0)),
     violations,
     alerts,
+    ...(tested.length && { keyboard: { stops: tested.reduce((n, k) => n + k.stops, 0), finished: tested.length === reports.length && !stoppedBy, ...(stoppedBy && { stoppedBy }) } }),
     site: {
       pages: reports.map((r) => ({
         url: r.url,

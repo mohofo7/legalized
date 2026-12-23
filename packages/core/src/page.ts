@@ -10,10 +10,10 @@ export interface Box {
   height: number;
 }
 
-/** A heuristic finding from collectAlerts: a rule id and the elements it flagged. */
+/** A finding from collectAlerts or the keyboard test: a rule id and the elements it flagged. */
 export interface RawAlert {
   id: string;
-  nodes: { target: string[]; html: string; note?: string }[];
+  nodes: { target: string[]; html: string; note?: string; box?: Box }[];
 }
 
 export interface PageMap {

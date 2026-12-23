@@ -1,4 +1,5 @@
 import type { LawResult, Report as ScanReport, SiteInfo } from '@legalized/core';
+import { keyboardSummary } from '@legalized/core/keyboard-rules';
 import { PACK_KINDS, regulatorPack, type PackKind } from '@legalized/core/pack';
 import { JURISDICTIONS, JURISDICTION_CODES, type Jurisdiction } from '@legalized/core/laws';
 import { jurisdictionOptions, reportQuery, toCodes } from '@/lib/options';
@@ -141,6 +142,11 @@ export function Report({ report: r, jurisdictions, json }: { report: ScanReport;
             })}
             . {plural(s.alerts, 'alert')} to check by hand. {plural(s.passes, 'check')} passed.
           </p>
+          {r.keyboard && (
+            <p className="m-0 mt-2">
+              <strong>Keyboard test:</strong> {keyboardSummary(r.keyboard, !!r.site)}
+            </p>
+          )}
         </div>
       </section>
 
