@@ -108,6 +108,15 @@
   .pv-dot { fill: var(--color-ink); stroke: #fff; stroke-width: 2; }
   .pv-dtext { fill: #fff; font-size: 13px; font-weight: 800; text-anchor: middle; }
 
+  /* Drafts for regulators: amber marks what the owner still has to fill in. */
+  .draft { @apply flex flex-col gap-3 pb-6 text-[0.9375rem]; overflow-wrap: anywhere; }
+  .draft mark { @apply bg-check text-ink; }
+  .draft table { @apply w-full border-collapse; }
+  .draft :is(th, td) { @apply border border-ink/40 p-2 text-left align-top; min-width: 7rem; overflow-wrap: break-word; }
+  .draft :is(th, td):first-child { min-width: 3rem; }
+  .draft :is(th, td):nth-child(6) { min-width: 14rem; }
+  .draft a { @apply underline; }
+
   /* Breached verdict cells wipe in once, left to right. */
   @media (prefers-reduced-motion: no-preference) {
     .verdict-fail { animation: wipe 0.7s var(--ease-poster) both; }

@@ -35,6 +35,10 @@
       "types": "./dist/readiness.d.ts",
       "default": "./dist/readiness.js"
     },
+    "./pack": {
+      "types": "./dist/pack.d.ts",
+      "default": "./dist/pack.js"
+    },
     "./laws": {
       "types": "./dist/laws.d.ts",
       "default": "./dist/laws.js"

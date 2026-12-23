@@ -1,5 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { DEFAULT_MAX_PAGES, JURISDICTION_CODES, LAWS, WCAG, inConformanceTarget, lawCovers, lawsForCriterion, scan, scanSite, toMarkdown, type Jurisdiction, type Report } from '@legalized/core';
+import { DEFAULT_MAX_PAGES, JURISDICTION_CODES, PACK_KINDS, blocksToMarkdown, fillBlocks, LAWS, WCAG, inConformanceTarget, lawCovers, lawsForCriterion, regulatorPack, scan, scanSite, toMarkdown, type CrawlProgress, type Jurisdiction, type PackKind, type Report } from '@legalized/core';
+import type { RequestHandlerExtra } from '@modelcontextprotocol/sdk/shared/protocol.js';
+import type { ServerNotification, ServerRequest } from '@modelcontextprotocol/sdk/types.js';
 import { chromium, type Browser } from 'playwright';
 import { z } from 'zod';
 
@@ -43,6 +45,15 @@ function result(report: Report, format: 'markdown' | 'json' = 'markdown') {
 }
 
 const fail = (e: unknown) => ({ content: [{ type: 'text' as const, text: `Scan failed: ${(e as Error).message}` }], isError: true });
+
+/** Clients that ask for progress also use it to keep a long call from timing out. */
+const reportProgress =
+  ({ _meta, sendNotification }: RequestHandlerExtra<ServerRequest, ServerNotification>) =>
+  (p: CrawlProgress) => {
+    const progressToken = _meta?.progressToken;
+    if (progressToken !== undefined)
+      sendNotification({ method: 'notifications/progress', params: { progressToken, progress: p.scanned, total: p.planned, message: p.url } }).catch(() => {});
+  };
 
 export function createServer(): McpServer {
   const server = new McpServer({ name: 'legalized', version: '0.4.0' });
@@ -89,8 +100,7 @@ export function createServer(): McpServer {
       outputSchema: { ...summarySchema, pagesScanned: z.number(), pagesFound: z.number(), pagesNotTested: z.number() },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    async ({ url, max_pages, jurisdictions, format }, { signal, sendNotification, _meta }) => {
-      const progressToken = _meta?.progressToken;
+    async ({ url, max_pages, jurisdictions, format }, extra) => {
       try {
         return result(
           await scanSite({
@@ -98,15 +108,48 @@ export function createServer(): McpServer {
             maxPages: max_pages,
             jurisdictions: jurisdictions as Jurisdiction[] | undefined,
             browser: await getBrowser(),
-            signal,
-            // Clients that ask for progress also use it to keep a long call from timing out.
-            onProgress: (p) => {
-              if (progressToken !== undefined)
-                sendNotification({ method: 'notifications/progress', params: { progressToken, progress: p.scanned, total: p.planned, message: p.url } }).catch(() => {});
-            },
+            signal: extra.signal,
+            onProgress: reportProgress(extra),
           }),
           format,
         );
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    'regulator_pack',
+    {
+      title: 'Draft the accessibility statement and repair plan for a website',
+      description:
+        'Scan a site and draft two Markdown documents from the result: an accessibility statement to publish, and a list of problems with their impact and a repair plan, for the regulator. Everything a scan cannot know is a "[TO CONFIRM: ...]" blank: ask the user, never invent it. The drafts never claim full compliance. Not legal advice.',
+      inputSchema: {
+        url: z.string().describe('http(s) URL of the site, e.g. https://example.com'),
+        kind: z
+          .enum(Object.keys(PACK_KINDS) as [PackKind, ...PackKind[]])
+          .describe(Object.entries(PACK_KINDS).map(([k, v]) => `${k}: ${v.label}.`).join(' ')),
+        organization: z.string().optional().describe('Name of the business or public body'),
+        contact: z.string().optional().describe('Email, phone or form where people can report a barrier'),
+        fix_by: z.string().optional().describe('Date when everything should be fixed, e.g. 1 March 2027. Only a date the user gave.'),
+        max_pages: z.number().int().min(1).max(200).optional().describe(`Most pages to scan. Default ${DEFAULT_MAX_PAGES}.`),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ url, kind, organization, contact, fix_by, max_pages }, extra) => {
+      try {
+        const report = await scanSite({
+          url: /^https?:\/\//i.test(url) ? url : `https://${url}`,
+          maxPages: max_pages,
+          browser: await getBrowser(),
+          signal: extra.signal,
+          onProgress: reportProgress(extra),
+        });
+        const { statement, plan } = regulatorPack(report, kind);
+        return {
+          content: [statement, plan].map((d) => ({ type: 'text' as const, text: blocksToMarkdown(fillBlocks(d, { organization, contact, fixBy: fix_by })) })),
+        };
       } catch (e) {
         return fail(e);
       }
