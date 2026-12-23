@@ -1,20 +1,16 @@
-/* Page view: the screenshot layers are switched by radio buttons and :has(), no JS. Colors come from the poster theme. */
+/* Report page. Red means a law is breached, amber means check by hand: the same red as the browser extension. */
+@theme {
+  --color-fail: #c8102e;
+  --color-check: #ffc21a;
+}
 @layer components {
-  .pv-switch { @apply m-0 flex flex-wrap border-2 border-ink p-0; }
-  .pv-switch label { @apply relative cursor-pointer; }
-  .pv-switch label + label { @apply border-l-2 border-ink; }
-  .pv-switch input { @apply absolute inset-0 m-0 cursor-pointer opacity-0; }
-  .pv-switch span { @apply flex min-h-11 items-center px-4 py-2 font-bold; }
-  .pv-switch input:checked + span { @apply bg-ink text-paper; }
-  .pv-switch label:hover input:not(:checked) + span { @apply bg-ink/10; }
-  .pv-switch input:focus-visible + span { outline: 3px solid var(--color-accent); outline-offset: -6px; }
-  @media (max-width: 36rem) {
-    .pv-switch { @apply grid w-full grid-cols-2; }
-    .pv-switch label + label { @apply border-l-0; }
-    .pv-switch label:nth-child(odd) { @apply border-r-2 border-ink; }
-    .pv-switch label:nth-child(n + 3) { @apply border-t-2 border-ink; }
-    .pv-svg { width: 56rem; max-width: none; }
-  }
+  /* A report is read, not looked at: smaller headlines than the home page. */
+  .report { --text-headline: clamp(1.75rem, 3vw, 2.5rem); --text-headline--line-height: 1.05; --text-title: 1.25rem; }
+  .report h2 { word-spacing: normal; }
+  .report :is(p, dd, li) a:not(.no-underline) { @apply underline; }
+  .report section > div:has(> h2) { @apply mb-6; }
+  /* !important, because these also carry display utilities, which are in a later layer. */
+  @media (scripting: none) { .js-only { display: none !important; } }
 
   /* Whole-site scan progress. */
   .site-progress { @apply block h-6 w-full max-w-[60rem] appearance-none border-2 border-ink bg-white; }
@@ -22,50 +18,111 @@
   .site-progress::-webkit-progress-value { background: var(--color-accent); }
   .site-progress::-moz-progress-bar { background: var(--color-accent); }
 
-  .pv-note { @apply mb-4 hidden max-w-[70ch]; }
-  .pv-frame { @apply max-h-[85vh] overflow-auto border-2 border-ink bg-white; }
-  .pv-svg { @apply block h-auto w-full font-sans; }
-  .pv-layer, .pv-outline { display: none; }
-  .pageview:has(#pv-issues:checked) :is(.pv-layer-issues, .pv-note-issues),
-  .pageview:has(#pv-alerts:checked) :is(.pv-layer-alerts, .pv-note-alerts),
-  .pageview:has(#pv-structure:checked) :is(.pv-layer-structure, .pv-note-structure, .pv-outline),
-  .pageview:has(#pv-order:checked) :is(.pv-layer-order, .pv-note-order) { display: block; }
-  /* Without :has support, show issues so the view is never empty. */
-  @supports not selector(:has(*)) {
-    .pv-layer-issues, .pv-note-issues { display: block; }
-    .pv-switch { display: none; }
+  /* Page view: findings on the left, the page on the right, each scrolling on its own under the 66px header.
+     Tabs are radio buttons and :has(), so the screenshot layers switch without JS. */
+  .pageview { @apply border-b-2 border-ink; scroll-margin-top: 66px; }
+  .pv-panel { @apply flex min-w-0 flex-col; }
+  .pv-scroll { @apply p-4; }
+  .pv-scroll pre { @apply max-h-48 overflow-y-auto; }
+  .pv-frame { @apply overflow-auto bg-ink/10; }
+  .pv-svg { @apply block h-auto w-full font-sans; min-width: 56rem; }
+  @media (width >= 64rem) {
+    .pageview { @apply grid; grid-template-columns: minmax(24rem, 30%) minmax(0, 1fr); height: calc(100dvh - 66px); min-height: 32rem; }
+    .pv-panel { @apply min-h-0 border-r-2 border-ink; }
+    .pv-scroll { @apply min-h-0 flex-1 overflow-y-auto; }
   }
+  /* Narrow screens: the list scrolls with the page and the screenshot docks under it. */
+  @media (width < 64rem) {
+    .pv-frame { @apply border-t-2 border-ink; height: 36dvh; }
+    @media (height >= 36rem) {
+      .pv-frame { @apply sticky bottom-0; }
+      .pv-scroll :is(summary, a, button, select) { scroll-margin-block: 5rem calc(36dvh + 1rem); }
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) { .pv-frame { scroll-behavior: smooth; } }
 
-  .pv-mark .pv-box { fill: none; stroke: var(--color-accent); stroke-width: 3; }
-  .pv-mark .pv-tag { fill: var(--color-accent); stroke: #fff; stroke-width: 2; }
-  .pv-mark text { fill: var(--color-on-accent); font-weight: 800; font-size: 14px; text-anchor: middle; }
+  .pv-switch { @apply m-0 grid shrink-0 grid-cols-4 border-b-2 border-ink p-0; }
+  .pv-switch label { @apply relative cursor-pointer; }
+  .pv-switch label + label { @apply border-l-2 border-ink; }
+  .pv-switch input { @apply absolute inset-0 m-0 cursor-pointer opacity-0; }
+  .pv-switch span { @apply flex h-full flex-col px-3 py-2 text-[0.875rem] leading-tight; }
+  .pv-switch b { @apply text-title tabular-nums; }
+  .pv-switch input:checked + span { @apply bg-ink text-paper; }
+  .pv-switch label:hover input:not(:checked) + span { @apply bg-ink/10; }
+  .pv-switch input:focus-visible + span { outline: 3px solid var(--color-accent); outline-offset: -6px; }
+  .pv-switch input:checked:focus-visible + span { outline-color: var(--color-paper); }
+
+  .pv-layer { display: none; }
+  @media (scripting: enabled) { .pv-pane { display: none; } }
+  @media (scripting: none) { .pv-pane + .pv-pane { @apply mt-10; } }
+  .pageview:has(#pv-issues:checked) :is(.pv-layer-issues, .pv-pane-issues),
+  .pageview:has(#pv-alerts:checked) :is(.pv-layer-alerts, .pv-pane-alerts),
+  .pageview:has(#pv-structure:checked) :is(.pv-layer-structure, .pv-pane-structure),
+  .pageview:has(#pv-order:checked) :is(.pv-layer-order, .pv-pane-order) { display: block; }
+
+  .pv-finding { @apply grid cursor-pointer list-none items-start gap-3 p-3; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .pv-finding::-webkit-details-marker { display: none; }
+  .pv-finding::after { content: ""; @apply mt-1.5 size-2.5 border-r-2 border-b-2 border-ink; transform: rotate(45deg); }
+  [open] > .pv-finding::after { @apply mt-2.5; transform: rotate(-135deg); }
+  .pv-finding:hover { @apply bg-ink/5; }
+  [open] > .pv-finding { @apply bg-white; }
+  .pv-finding:focus-visible { outline-offset: -3px; }
+  .pv-key { @apply grid h-7 min-w-7 place-items-center px-1.5 text-[0.9375rem] font-black; }
+  .pv-key-issue { @apply bg-fail text-white; }
+  .pv-key-bp { @apply bg-ink text-paper; }
+  .pv-key-alert { @apply border-2 border-ink bg-check text-ink; }
+  @media screen and (scripting: enabled) { .pv-els > :not(.is-current) { display: none !important; } }
+
+  .pv-rows { @apply m-0 list-none border-t-2 border-ink p-0; }
+  .pv-rows li { @apply border-b border-ink/20; }
+  .pv-rows button { @apply w-full cursor-pointer py-2 text-left text-[0.9375rem]; overflow-wrap: anywhere; }
+  .pv-rows button:hover { @apply bg-ink/5; }
+  .pv-rows button:focus-visible { outline-offset: -3px; }
+  .pv-rows .lv { @apply inline-block min-w-9 font-mono font-bold; }
+  .lv-2 { padding-left: 1rem; } .lv-3 { padding-left: 2rem; } .lv-4 { padding-left: 3rem; } .lv-5 { padding-left: 4rem; } .lv-6 { padding-left: 5rem; }
+
+  .pv-mark { transition: opacity 0.2s var(--ease-poster); }
+  .pv-mark .pv-box { fill: transparent; stroke: var(--color-fail); stroke-width: 3; }
+  .pv-mark .pv-tag { fill: var(--color-fail); stroke: #fff; stroke-width: 2; }
+  .pv-mark text { fill: #fff; font-weight: 800; font-size: 17px; text-anchor: middle; }
+  .pv-bp .pv-box { stroke: var(--color-ink); stroke-dasharray: 2 4; }
+  .pv-bp .pv-tag { fill: var(--color-ink); }
   .pv-alert .pv-box { stroke: var(--color-ink); stroke-dasharray: 6 4; }
-  .pv-alert .pv-tag { fill: #fff; stroke: var(--color-ink); }
+  .pv-alert .pv-tag { fill: var(--color-check); stroke: var(--color-ink); }
   .pv-alert text { fill: var(--color-ink); }
-  .pv-mark:hover .pv-box, .pv-mark:focus .pv-box { stroke-width: 5; }
+  .pv-mark:is(:hover, :focus) .pv-box { stroke-width: 5; }
   .pv-mark:focus { outline: none; }
-  .pv-mark:focus .pv-tag { stroke: var(--color-ink); stroke-width: 4; }
-  .pv-alert:focus .pv-tag { stroke: var(--color-accent); }
+  .pv-mark:focus .pv-tag { stroke: var(--color-ink); stroke-width: 5; }
+  /* A picked finding stands out, the rest step back. */
+  .has-sel .pv-mark:not(.is-on, :hover, :focus) { opacity: 0.3; }
+  .pv-mark.is-current .pv-box { stroke-width: 6; }
+  .pv-mark.is-current .pv-tag { stroke: var(--color-ink); stroke-width: 4; }
+  .pv-spot { fill: none; stroke: var(--color-accent); stroke-width: 5; }
   .pv-landmark { fill: none; stroke: #1d4ed8; stroke-width: 2; stroke-dasharray: 8 4; }
   .pv-ltag { fill: #1d4ed8; }
-  .pv-ltext, .pv-htext { fill: #fff; font-size: 12px; font-weight: 700; }
+  .pv-ltext, .pv-htext { fill: #fff; font-size: 14px; font-weight: 700; }
   .pv-htext { text-anchor: middle; }
   .pv-heading { fill: none; stroke: var(--color-ink); stroke-width: 2; }
   .pv-htag { fill: var(--color-ink); }
   .pv-path { fill: none; stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 6 4; }
   .pv-dot { fill: var(--color-ink); stroke: #fff; stroke-width: 2; }
-  .pv-dtext { fill: #fff; font-size: 11px; font-weight: 800; text-anchor: middle; }
-
-  .pv-outline { @apply mt-8; }
-  .pv-outline ol { @apply m-0 list-none border-t-2 border-ink p-0; }
-  .pv-outline li { @apply border-b border-ink/20 py-1.5; }
-  .pv-outline .lv { @apply inline-block min-w-10 font-mono font-bold; }
-  .pv-outline .lv-2 { padding-left: 1.5rem; } .pv-outline .lv-3 { padding-left: 3rem; } .pv-outline .lv-4 { padding-left: 4.5rem; }
-  .pv-outline .lv-5 { padding-left: 6rem; } .pv-outline .lv-6 { padding-left: 7.5rem; }
+  .pv-dtext { fill: #fff; font-size: 13px; font-weight: 800; text-anchor: middle; }
 
   /* Breached verdict cells wipe in once, left to right. */
   @media (prefers-reduced-motion: no-preference) {
     .verdict-fail { animation: wipe 0.7s var(--ease-poster) both; }
+  }
+
+  /* On paper nothing can be opened: print every issue and alert in full. */
+  @media print {
+    .verdict-fail, .pv-key { print-color-adjust: exact; }
+    .pageview { @apply block h-auto; }
+    .pv-frame { position: static; height: auto; overflow: visible; }
+    .pv-scroll { overflow: visible; }
+    .pv-svg { min-width: 0; }
+    .pv-switch, .js-only { display: none !important; }
+    .pageview :is(.pv-pane-issues, .pv-pane-alerts) { display: block; }
+    .report details::details-content { content-visibility: visible; block-size: auto; }
   }
 }
 @keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }

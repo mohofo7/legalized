@@ -1,81 +1,318 @@
-import type { Issue, Report } from '@legalized/core';
+'use client';
+import type { Alert, Issue, PageView as Page } from '@legalized/core';
+import { useEffect, useRef, useState } from 'react';
+import { Element, Facts, IMPACT_LABEL } from './IssueItem';
+import { LawSelect } from './LawFilter';
 
 type Box = { x: number; y: number; width: number; height: number };
+type Kind = 'issue' | 'bp' | 'alert';
+interface Finding {
+  id: string;
+  kind: Kind;
+  /** Tag on the screenshot and in the list: 3, B1, A2. */
+  tag: string;
+  v: Issue | Alert;
+}
+const KIND_NAME: Record<Kind, string> = { issue: 'Issue', bp: 'Best practice', alert: 'Alert' };
+const TAG_H = 28;
 const n0 = (x: number) => Math.round(x);
 const nf = new Intl.NumberFormat('en');
+const toFindings = (kind: Kind, prefix: string, vs: (Issue | Alert)[]): Finding[] => vs.map((v, i) => ({ id: `${kind}-${i + 1}`, kind, tag: `${prefix}${i + 1}`, v }));
 
-const VIEWS = [
-  ['issues', 'Issues'],
-  ['alerts', 'Alerts'],
-  ['structure', 'Structure'],
-  ['order', 'Keyboard order'],
-] as const;
+/**
+ * The page and its findings side by side: pick a finding to see it on the screenshot, or a mark to read its finding.
+ * Without JS the lists are all shown, marks are links, and the screenshot layers still switch with radio buttons and :has().
+ */
+export function PageView({ page: p, title, legal, practice, alerts, laws }: { page: Page; title: string; legal: Issue[]; practice: Issue[]; alerts: Alert[]; laws: [string, string][] }) {
+  const [law, setLaw] = useState('');
+  const issues = toFindings('issue', '', legal).filter((f) => !law || f.v.laws.some((l) => l.id === law));
+  const practices = law ? [] : toFindings('bp', 'B', practice);
+  const checks = toFindings('alert', 'A', alerts);
 
-/** Annotated screenshot with switchable layers. Plain HTML and SVG; the switch is radio buttons and CSS :has(), so it works without JS. */
-export function PageView({ report: r, legal }: { report: Report; legal: Issue[] }) {
-  const p = r.page;
-  if (!p) return null;
+  const [tab, setTab] = useState(!legal.length && !practice.length && alerts.length ? 'alerts' : 'issues');
+  const [sel, setSel] = useState<{ id: string; k: number } | null>(null);
+  /** A heading, landmark or focus stop picked from its list. */
+  const [spot, setSpot] = useState<Box | null>(null);
+  const root = useRef<HTMLElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  /** The finding was just opened: bring it into view. */
+  const reveal = useRef(false);
+
   const H = p.height;
-  const inShot = (b?: { y: number }) => !!b && b.y < H;
+  const inShot = (b?: Box): b is Box => !!b && b.y < H;
 
-  const marker = (key: string, href: string, label: string, text: string, kind: 'issue' | 'alert', b: Box) => {
-    const w = Math.max(24, text.length * 9 + 10);
-    const mx = Math.max(0, b.x - 6);
-    const my = Math.max(0, b.y - 26);
-    // Page-level findings (e.g. missing lang) cover the whole shot: a frame round everything adds nothing.
-    const whole = b.width >= p.width * 0.9 && b.height >= H * 0.9;
-    return (
-      <a key={key} href={`#${href}`} className={`pv-mark pv-${kind}`} aria-label={label}>
-        {!whole && <rect className="pv-box" x={n0(b.x)} y={n0(b.y)} width={n0(Math.max(b.width, 4))} height={n0(Math.max(b.height, 4))} />}
-        <rect className="pv-tag" x={n0(mx)} y={n0(my)} width={w} height={24} />
-        <text x={n0(mx + w / 2)} y={n0(my + 17)}>
-          {text}
-        </text>
-      </a>
+  // Links to a finding, from a mark or from elsewhere in the report, open it here instead of scrolling the page away.
+  useEffect(() => {
+    const go = (id: string, k = 0) => {
+      if (!/^(issue|bp|alert)-\d+$/.test(id) || !document.getElementById(id)) return false;
+      reveal.current = true;
+      setTab(id.startsWith('alert') ? 'alerts' : 'issues');
+      setSpot(null);
+      setSel({ id, k });
+      return true;
+    };
+    const onClick = (e: MouseEvent) => {
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as globalThis.Element).closest('a[href^="#"]');
+      if (a && go(a.getAttribute('href')!.slice(1), Number(a.getAttribute('data-k') ?? 0))) e.preventDefault();
+    };
+    go(location.hash.slice(1));
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
+
+  const all = [...issues, ...practices, ...checks];
+  const selected = sel && all.find((f) => f.id === sel.id)?.v.elements[sel.k]?.box;
+  const target = spot ?? selected;
+  useEffect(() => {
+    const f = frame.current;
+    const svg = f?.querySelector('svg');
+    if (f && svg && target) {
+      const scale = svg.clientWidth / p.width;
+      f.scrollTo((target.x + target.width / 2) * scale - f.clientWidth / 2, target.y * scale - f.clientHeight / 3);
+    }
+    if (sel && reveal.current) {
+      reveal.current = false;
+      const summary = document.getElementById(sel.id)?.closest('details')?.querySelector('summary');
+      // Narrow screens dock the screenshot over the list, so put the finding at the top of what is left.
+      const narrow = matchMedia('(width < 64rem)').matches;
+      if (!narrow) root.current?.scrollIntoView({ block: 'nearest' });
+      summary?.scrollIntoView({ block: narrow ? 'start' : 'nearest' });
+      summary?.focus({ preventScroll: true });
+    }
+  }, [sel, target, p.width]);
+
+  /** Marks for one layer. Tags that land on the same spot are laid out next to each other so none hides another. */
+  const marks = (fs: Finding[]) => {
+    const seen = new Map<string, number>();
+    return fs.flatMap((f) =>
+      f.v.elements.map((e, k) => {
+        const b = e.box;
+        if (!inShot(b)) return null;
+        const w = Math.max(TAG_H, f.tag.length * 10 + 12);
+        // Beside the element when there is room, so the tag covers less of the text above it.
+        const left = b.x >= w + 2;
+        const y0 = Math.max(0, n0(b.y) - (left ? 2 : TAG_H));
+        const x0 = left ? n0(b.x) - w - 2 : Math.min(n0(b.x), p.width - w);
+        const spotKey = `${left}:${n0(b.x / 8)}:${n0(y0 / 8)}`;
+        const i = seen.get(spotKey) ?? 0;
+        seen.set(spotKey, i + 1);
+        const x = left ? x0 : Math.max(0, x0) + i * (w + 2);
+        const y = left ? y0 + i * (TAG_H + 2) : y0;
+        // Page-level findings (e.g. missing lang) cover the whole shot: a frame round everything adds nothing.
+        const whole = b.width >= p.width * 0.9 && b.height >= H * 0.9;
+        const on = sel?.id === f.id ? (sel.k === k ? ' is-on is-current' : ' is-on') : '';
+        return (
+          <a key={`${f.id}-${k}`} href={`#${f.id}`} data-k={k} className={`pv-mark pv-${f.kind}${on}`} aria-label={`${KIND_NAME[f.kind]} ${f.tag}: ${f.v.title}`}>
+            {!whole && <rect className="pv-box" x={n0(b.x)} y={n0(b.y)} width={n0(Math.max(b.width, 4))} height={n0(Math.max(b.height, 4))} />}
+            <rect className="pv-tag" x={x} y={y} width={w} height={TAG_H} />
+            <text x={x + w / 2} y={y + 20}>
+              {f.tag}
+            </text>
+          </a>
+        );
+      }),
     );
   };
 
-  const issueMarks = legal.flatMap((v, i) =>
-    v.elements.filter((e) => inShot(e.box)).map((e, k) => marker(`i${i}-${k}`, `issue-${i + 1}`, `Issue ${i + 1}: ${v.title}`, String(i + 1), 'issue', e.box!)),
+  const list = (fs: Finding[]) => (
+    <ul className="m-0 list-none border-t-2 border-ink p-0">
+      {fs.map(({ id, kind, tag, v }) => {
+        const n = v.elements.length;
+        const open = sel?.id === id;
+        const k = open ? sel.k : 0;
+        return (
+          <li key={id} className="border-b-2 border-ink">
+            <details
+              open={open}
+              onToggle={(e) => {
+                const now = e.currentTarget.open;
+                if (now) setSpot(null);
+                if (now && !open) reveal.current = true;
+                setSel((s) => (now ? (s?.id === id ? s : { id, k: 0 }) : s?.id === id ? null : s));
+              }}
+            >
+              <summary className="pv-finding">
+                <span className={`pv-key pv-key-${kind}`} aria-hidden="true">
+                  {tag}
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-bold">{v.title}</span>
+                  <span className="block text-[0.875rem] text-ink/70">
+                    {kind !== 'alert' && `${IMPACT_LABEL[v.impact ?? ''] ?? 'Unrated'}, `}
+                    {nf.format(n)} element{n === 1 ? '' : 's'}
+                    {kind === 'issue' && `, ${nf.format(v.laws.length)} law${v.laws.length === 1 ? '' : 's'}`}
+                  </span>
+                </span>
+              </summary>
+              {/* The id is inside, so a link to it opens the details even without JS. */}
+              <div id={id} className="flex flex-col gap-5 px-3 pt-2 pb-5 text-[0.9375rem]">
+                <div>
+                  <div className="flex min-h-9 items-center justify-between gap-3">
+                    <h4 className="m-0 font-bold" aria-live="polite">
+                      Where{n > 1 && <span className="js-only">: element {nf.format(k + 1)} of {nf.format(n)}</span>}
+                    </h4>
+                    {n > 1 && (
+                      <span className="js-only flex gap-1">
+                        <Step label="Previous element" d="M13 4 7 10l6 6" onClick={() => setSel({ id, k: (k + n - 1) % n })} />
+                        <Step label="Next element" d="m7 4 6 6-6 6" onClick={() => setSel({ id, k: (k + 1) % n })} />
+                      </span>
+                    )}
+                  </div>
+                  {open && !inShot(v.elements[k]?.box) && (
+                    <p className="js-only m-0 mt-3 text-[0.9375rem] font-bold">Not on the screenshot: this element is hidden, or too far down the page.</p>
+                  )}
+                  <ol className="pv-els m-0 list-none p-0">
+                    {v.elements.map((e, i) => (
+                      <Element key={i} e={e} className={i === k ? 'is-current' : ''} />
+                    ))}
+                  </ol>
+                </div>
+                <Facts v={v} />
+              </div>
+            </details>
+          </li>
+        );
+      })}
+    </ul>
   );
-  const alertMarks = r.alerts.flatMap((a, i) =>
-    a.elements.filter((e) => inShot(e.box)).map((e, k) => marker(`a${i}-${k}`, `alert-${i + 1}`, `Alert A${i + 1}: ${a.title}`, `A${i + 1}`, 'alert', e.box!)),
-  );
+
   const order = p.focusOrder.filter((f) => f.box.y < H);
-  const counts: Record<string, number | undefined> = { issues: issueMarks.length, alerts: alertMarks.length };
+  const locate = (b: Box) => () => {
+    setSel(null);
+    setSpot({ ...b });
+  };
+  const views: [string, string, number][] = [
+    ['issues', 'Issues', issues.length + practices.length],
+    ['alerts', 'Alerts', checks.length],
+    ['structure', 'Structure', p.headings.length + p.landmarks.length],
+    ['order', 'Tab order', p.focusOrder.length],
+  ];
 
   return (
-    <section className="pageview border-b-2 border-ink px-page py-12 lg:py-16" aria-labelledby="pv-title">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <h2 id="pv-title" className="m-0 text-headline">
-          Page view
-        </h2>
+    <section ref={root} className="pageview" aria-labelledby="pv-title">
+      <h2 id="pv-title" className="sr-only">
+        Findings on the page
+      </h2>
+      <div className="pv-panel">
         <fieldset className="pv-switch">
           <legend className="sr-only">Show on the screenshot</legend>
-          {VIEWS.map(([k, label], i) => (
-            <label key={k}>
-              <input type="radio" name="pv" value={k} id={`pv-${k}`} defaultChecked={i === 0} />
+          {views.map(([key, label, n]) => (
+            <label key={key}>
+              <input
+                type="radio"
+                name="pv"
+                value={key}
+                id={`pv-${key}`}
+                checked={tab === key}
+                onChange={() => {
+                  setTab(key);
+                  setSel(null);
+                  setSpot(null);
+                }}
+              />
               <span>
-                {label}
-                {counts[k] !== undefined && ` (${counts[k]})`}
+                <b>{nf.format(n)}</b> {label}
               </span>
             </label>
           ))}
         </fieldset>
+        <div className="pv-scroll">
+          <div className="pv-pane pv-pane-issues">
+            <h3 className="m-0 mb-1 text-title">Breaches a law</h3>
+            <p className="m-0 mb-4 text-[0.9375rem]">Proven failures. Pick one to see it on the page, the laws it breaches and how to fix it.</p>
+            {legal.length > 1 && (
+              <LawSelect
+                laws={laws}
+                value={law}
+                onChange={(l) => {
+                  setLaw(l);
+                  setSel(null);
+                }}
+              >
+                {law ? `${issues.length} of ${legal.length} issues` : ''}
+              </LawSelect>
+            )}
+            {legal.length ? (
+              list(issues)
+            ) : (
+              <p className="m-0">
+                Automated checks found no failures that breach the selected laws. Work through the alerts to check by hand and test with a keyboard and a
+                screen reader before claiming conformance.
+              </p>
+            )}
+            {practices.length > 0 && (
+              <>
+                <h3 className="m-0 mt-8 mb-1 text-title">Best practices</h3>
+                <p className="m-0 mb-4 text-[0.9375rem]">Not legal requirements on their own, but they make the page easier to use with assistive technology.</p>
+                {list(practices)}
+              </>
+            )}
+          </div>
+          <div className="pv-pane pv-pane-alerts">
+            <h3 id="alerts-title" className="m-0 mb-1 text-title">
+              Alerts: check by hand
+            </h3>
+            <p className="m-0 mb-4 text-[0.9375rem]">
+              Not proven failures. Each is a common barrier that no automated tool can decide. If a check fails, it breaches the WCAG criteria and laws
+              listed.
+            </p>
+            {checks.length ? list(checks) : <p className="m-0">Nothing was flagged. Keyboard and screen reader testing is still needed.</p>}
+          </div>
+          <div className="pv-pane pv-pane-structure">
+            <h3 className="m-0 mb-1 text-title">Headings</h3>
+            <p className="m-0 mb-4 text-[0.9375rem]">The outline screen reader users skim the page by.</p>
+            {p.headings.length ? (
+              <ol className="pv-rows">
+                {p.headings.map((h, i) => (
+                  <li key={i} className={`lv-${h.level}`}>
+                    <button type="button" onClick={locate(h.box)}>
+                      <span className="lv">H{h.level}</span> {h.text || <em>(empty heading)</em>}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="m-0">No headings found. Screen reader users cannot skim this page by section.</p>
+            )}
+            <h3 className="m-0 mt-8 mb-1 text-title">Landmarks</h3>
+            <p className="m-0 mb-4 text-[0.9375rem]">Regions screen reader users can jump to, outlined in blue on the page.</p>
+            {p.landmarks.length ? (
+              <ul className="pv-rows">
+                {p.landmarks.map((l, i) => (
+                  <li key={i}>
+                    <button type="button" onClick={locate(l.box)}>
+                      <span className="font-bold">{l.role}</span> {l.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="m-0">No landmarks found.</p>
+            )}
+          </div>
+          <div className="pv-pane pv-pane-order">
+            <h3 className="m-0 mb-1 text-title">Tab order</h3>
+            <p className="m-0 mb-4 text-[0.9375rem]">
+              {nf.format(p.focusOrder.length)} elements receive keyboard focus, in this order. Check the order follows the visual layout.
+            </p>
+            <ol className="pv-rows">
+              {p.focusOrder.map((f, i) => (
+                <li key={i}>
+                  <button type="button" onClick={locate(f.box)}>
+                    <span className="lv">{i + 1}</span> {f.name}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
       </div>
-      <p className="pv-note pv-note-issues">Each numbered tag marks an element that breaches a law. Select it to jump to the issue and its fix.</p>
-      <p className="pv-note pv-note-alerts">Each outlined label marks something to check by hand. Select it to see how.</p>
-      <p className="pv-note pv-note-structure">
-        Landmarks are outlined in blue, headings in black with their level. The outline below is what screen reader users navigate by.
-      </p>
-      <p className="pv-note pv-note-order">
-        {nf.format(p.focusOrder.length)} elements receive keyboard focus, numbered in Tab order. Check the order follows the visual layout.
-      </p>
-      <div className="pv-frame" tabIndex={0} role="group" aria-label={`Screenshot of ${r.title || r.url}, ${nf.format(p.width)} pixels wide`}>
-        <svg className="pv-svg" viewBox={`0 0 ${p.width} ${H}`} width={p.width} height={H} xmlns="http://www.w3.org/2000/svg">
+      <div ref={frame} className="pv-frame" tabIndex={0} role="group" aria-label={`Screenshot of ${title}, ${nf.format(p.width)} pixels wide`}>
+        <svg className={`pv-svg${sel ? ' has-sel' : ''}`} viewBox={`0 0 ${p.width} ${H}`} width={p.width} height={H} xmlns="http://www.w3.org/2000/svg">
           <image href={p.screenshot} x={0} y={0} width={p.width} height={H} />
-          <g className="pv-layer pv-layer-issues">{issueMarks}</g>
-          <g className="pv-layer pv-layer-alerts">{alertMarks}</g>
+          <g className="pv-layer pv-layer-issues">{marks([...practices, ...issues])}</g>
+          <g className="pv-layer pv-layer-alerts">{marks(checks)}</g>
           <g className="pv-layer pv-layer-structure" aria-hidden="true">
             {p.landmarks
               .filter((l) => l.box.y < H)
@@ -84,8 +321,8 @@ export function PageView({ report: r, legal }: { report: Report; legal: Issue[] 
                 return (
                   <g key={`l${i}`}>
                     <rect className="pv-landmark" x={l.box.x + 1} y={l.box.y + 1} width={Math.max(l.box.width - 2, 2)} height={Math.max(l.box.height - 2, 2)} />
-                    <rect className="pv-ltag" x={l.box.x} y={l.box.y} width={text.length * 7.5 + 12} height={20} />
-                    <text className="pv-ltext" x={l.box.x + 6} y={l.box.y + 14}>
+                    <rect className="pv-ltag" x={l.box.x} y={l.box.y} width={text.length * 8 + 12} height={22} />
+                    <text className="pv-ltext" x={l.box.x + 6} y={l.box.y + 16}>
                       {text}
                     </text>
                   </g>
@@ -94,12 +331,12 @@ export function PageView({ report: r, legal }: { report: Report; legal: Issue[] 
             {p.headings
               .filter((h) => h.box.y < H)
               .map((h, i) => {
-                const tx = Math.max(0, h.box.x - 30);
+                const tx = Math.max(0, h.box.x - 34);
                 return (
                   <g key={`h${i}`}>
                     <rect className="pv-heading" x={h.box.x - 2} y={h.box.y - 2} width={h.box.width + 4} height={h.box.height + 4} />
-                    <rect className="pv-htag" x={tx} y={h.box.y} width={28} height={20} />
-                    <text className="pv-htext" x={tx + 14} y={h.box.y + 14}>
+                    <rect className="pv-htag" x={tx} y={h.box.y} width={32} height={22} />
+                    <text className="pv-htext" x={tx + 16} y={h.box.y + 16}>
                       H{h.level}
                     </text>
                   </g>
@@ -110,30 +347,25 @@ export function PageView({ report: r, legal }: { report: Report; legal: Issue[] 
             <polyline className="pv-path" points={order.map((f) => `${f.box.x + 2},${f.box.y + f.box.height / 2}`).join(' ')} />
             {order.map((f, i) => (
               <g key={i}>
-                <circle className="pv-dot" cx={f.box.x + 2} cy={f.box.y + f.box.height / 2} r={12} />
-                <text className="pv-dtext" x={f.box.x + 2} y={f.box.y + f.box.height / 2 + 4}>
+                <circle className="pv-dot" cx={f.box.x + 2} cy={f.box.y + f.box.height / 2} r={14} />
+                <text className="pv-dtext" x={f.box.x + 2} y={f.box.y + f.box.height / 2 + 5}>
                   {i + 1}
                 </text>
               </g>
             ))}
           </g>
+          {spot && <rect className="pv-spot" x={spot.x - 6} y={spot.y - 6} width={spot.width + 12} height={spot.height + 12} />}
         </svg>
-      </div>
-      {H >= 8000 && <p className="mt-3 text-[0.9375rem] text-ink/70">The screenshot stops at 8,000 pixels. Elements further down are listed below but not marked.</p>}
-      <div className="pv-outline">
-        <h3 className="m-0 mb-2 text-title">Heading outline</h3>
-        {p.headings.length ? (
-          <ol>
-            {p.headings.map((h, i) => (
-              <li key={i} className={`lv-${h.level}`}>
-                <span className="lv">H{h.level}</span> {h.text || <em>(empty heading)</em>}
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p>No headings found. Screen reader users cannot skim this page by section.</p>
-        )}
+        {H >= 8000 && <p className="m-0 p-4 text-[0.9375rem]">The screenshot stops at 8,000 pixels. Elements further down are in the list but not marked.</p>}
       </div>
     </section>
   );
 }
+
+const Step = ({ label, d, onClick }: { label: string; d: string; onClick: () => void }) => (
+  <button type="button" aria-label={label} onClick={onClick} className="grid size-9 cursor-pointer place-items-center border-2 border-ink hover:bg-ink hover:text-paper">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  </button>
+);

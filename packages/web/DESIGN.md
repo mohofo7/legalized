@@ -4,11 +4,11 @@ World: the shared poster theme from github.com/mohofo7/design-theme (copied into
 
 ## Stack
 
-Next.js (App Router, React server components) with Tailwind v4 through `@tailwindcss/postcss`. `src/app/globals.css` imports Tailwind, the theme and `src/app/report.css` (page view and verdict motion). Client components: `ScanForm` (busy state and status), `LawFilter` (filter issues by law) and `SiteScan` (drives a whole-site scan, then renders `Report` in the browser). Everything else renders on the server.
+Next.js (App Router, React server components) with Tailwind v4 through `@tailwindcss/postcss`. `src/app/globals.css` imports Tailwind, the theme and `src/app/report.css` (page view and verdict motion). Client components: `ScanForm` (busy state and status), `PageView` (the findings list tied to the screenshot), `LawFilter` (filter issues by law) and `SiteScan` (drives a whole-site scan, then renders `Report` in the browser). Everything else renders on the server.
 
 ## Constraints
 
-- Works without JS: the scan form is a GET form to `/report`, the page view switch is radio buttons and CSS `:has()`, element lists are `<details>`. The law filter only appears once JS runs. Whole-site scans are the one exception: they need JS, and without it the page links to a single-page scan.
+- Works without JS: the scan form is a GET form to `/report`, the page view tabs are radio buttons and CSS `:has()`, findings are `<details>`. `.js-only` controls (law filter, element stepper) are hidden with `@media (scripting: none)`, which also shows every list at once. Whole-site scans are the one exception: they need JS, and without it the page links to a single-page scan.
 - Strict CSP from `src/proxy.ts`: a fresh nonce per request for Next's scripts, `style-src 'self'` (no inline styles, so no `style=` props).
 - WCAG 2.2 AA. Self-scanned with `@legalized/core`: no violations on home or report.
 
@@ -23,11 +23,18 @@ Content stops at 1200px (`--container-page`); colored fields run edge to edge. T
 
 ## Report page
 
-- Head: label, headline-size page title, URL in mono, scan time, Scan again and Download JSON links.
-- Verdict grid (signature): one block per jurisdiction, cells in a 2px ink lattice. A breached law is a solid accent field with on-accent text and its failing WCAG numbers; a law with no automated failures stays paper and says so in words, never "pass". Breached cells wipe in once, left to right (skipped under reduced motion).
-- Figures: six counts in the same lattice; Critical and Serious turn into accent fields when non-zero.
-- Issue row: 12-column grid, badge column 2, body 10. Impact badge weight drops with impact: critical accent field, serious accent text with accent border, moderate ink border, minor dim. Facts as a two-column `dl`; the fix sits behind a 4px accent rule; element list in `<details>`.
-- Alert row: same layout with an ink "Check" tag (never accent: alerts are not breaches) and an outlined A-number matching its screenshot label. Facts read "Why flagged / How to check / Laws at stake".
-- Readiness: rows for what a coming standard adds, after the alerts, linked from its jurisdiction's verdict block. Ink only (solid ink "Fails", outlined otherwise), because accent means a law is breached today.
-- Page view: screenshot in a 2px ink frame with a joined segmented switch. Issues: accent number tags and frames; alerts: white tags with dashed ink frames; structure: blue (#1d4ed8) dashed landmarks, ink heading frames with level tags; order: numbered ink dots on a dashed accent path. Below 36rem the screenshot keeps 56rem width and scrolls sideways.
+An Operate surface: findings first, law detail after. `.report` lowers the headline scale.
+
+- Status colors: `--color-fail` (#c8102e, the browser extension's red) means a law is breached today; `--color-check` (#ffc21a, always with ink) means check by hand. The green accent is for actions and focus only, never for a failure.
+- Head: page title, URL, scan time, Scan again and Download JSON on the left; "Breaches n of m laws" and the counts in one sentence on the right.
+- Page view (signature): fills the window under the sticky header. Left (30%, at least 24rem): four count tabs (Issues, Alerts, Structure, Tab order) and the list for the open tab. Right: the screenshot. Each side scrolls on its own.
+  - Picking a finding opens it, dims the other marks, and scrolls the screenshot to its element; the stepper walks through its elements. Picking a mark opens its finding at that element and moves focus there. Links to `#issue-n`, `#bp-n` and `#alert-n` anywhere in the report do the same.
+  - Marks: red number tags and frames for issues, ink `B` tags with dotted frames for best practices, amber `A` tags with dashed ink frames for alerts. Tags sit left of the element when there is room. Structure: blue (#1d4ed8) dashed landmarks, ink heading frames; order: numbered ink dots on a dashed accent path. Rows in both lists locate their element.
+  - Below 64rem the list scrolls with the page and the screenshot docks to the bottom (36dvh); it keeps 56rem width and scrolls sideways.
+- Finding: tag, title, impact, element and law counts; inside, the element (selector, HTML, contrast with an "Aa" swatch in the measured colors), then what failed, how to fix, WCAG and laws.
+- Verdict grid: one row per jurisdiction, cells in a 2px ink lattice. A breached law is a solid red field with its failing WCAG numbers; a law with no automated failures stays paper and says so in words, never "pass". Breached cells wipe in once, left to right (skipped under reduced motion).
+- Whole-site reports have no screenshot: they list the same findings as full rows (`IssueItem`), badge column 2, body 10.
+- Readiness: rows for what a coming standard adds, linked from its jurisdiction's verdict row. Ink only, because red means a law is breached today.
+- About these laws: one `<details>` per law.
+- Print: every issue and alert opens in full, tabs and controls are hidden.
 - Focus: 3px accent outline (on-accent inside accent fields).

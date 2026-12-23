@@ -17,14 +17,18 @@ afterAll(() => browser?.close());
 it('renders the page view with issue and alert markers, structure and order layers, and the alerts section', async () => {
   const html = renderToStaticMarkup(<Report report={await scan({ html: PAGE, browser, pageView: true })} />);
   expect(html).toContain('<image href="data:image/jpeg;base64,');
-  expect(html).toMatch(/<a href="#issue-\d+" class="pv-mark pv-issue"/);
-  expect(html).toMatch(/<a href="#alert-\d+" class="pv-mark pv-alert" aria-label="Alert A\d+: Link text does not say where it goes"/);
+  expect(html).toMatch(/<a href="#issue-\d+" data-k="0" class="pv-mark pv-issue"/);
+  expect(html).toMatch(/<a href="#alert-\d+" data-k="0" class="pv-mark pv-alert" aria-label="Alert A\d+: Link text does not say where it goes"/);
   expect(html).toContain('class="pv-landmark"');
   expect(html).toContain('<span class="lv">H1</span> Shoes');
   expect(html).toContain('class="pv-dot"');
   expect(html).toContain('Ready for EN\u00a0301\u00a0549\u00a0V4.1.1?');
-  expect(html).toMatch(/<h2 id="alerts-title"[^>]*>Alerts: check by hand<\/h2>/);
+  expect(html).toMatch(/<h3 id="alerts-title"[^>]*>Alerts: check by hand<\/h3>/);
   expect(html).toMatch(/<dt[^>]*>How to check<\/dt>/);
+  // Every mark leads to a finding in the list.
+  const ids = [...html.matchAll(/ id="((?:issue|bp|alert)-\d+)"/g)].map((m) => m[1]);
+  expect(new Set(ids).size).toBe(ids.length);
+  for (const [, href] of html.matchAll(/<a href="#([^"]+)" data-k/g)) expect(ids).toContain(href);
   // Strict CSP: no inline styles or scripts.
   expect(html).not.toMatch(/\sstyle=|<style|<script(?! src)/);
 });
